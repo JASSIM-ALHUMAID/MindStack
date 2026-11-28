@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../application/deck_import.dart';
 import '../../application/image_import.dart';
+import '../../application/import_activity.dart';
 import '../../application/inbox.dart';
 import '../../application/library.dart';
 import '../../application/pdf_import.dart';
@@ -97,8 +98,14 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
     switch (result) {
       case PdfImportSucceeded(:final count, :final failedPages):
         _reportPdf(messenger, count, failedPages);
-      case final PdfImportStopped stopped:
-        await _keepOrDiscard(messenger, notifier, stopped);
+      case PdfImportStopped(:final count, :final pagesRead, :final pageCount):
+        await _keepOrDiscard(
+          messenger,
+          count: count,
+          readSoFar: 'the first $pagesRead of $pageCount pages',
+          keep: notifier.keepPartial,
+          discard: notifier.discardPartial,
+        );
       case PdfImportCancelled() || PdfImportRefused():
         break;
     }
@@ -121,21 +128,24 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
     );
   }
 
+  /// After a cancel: asks whether to keep the [count] drafts found in
+  /// [readSoFar], then calls [keep] or [discard]
   Future<void> _keepOrDiscard(
-    ScaffoldMessengerState messenger,
-    PdfImportNotifier notifier,
-    PdfImportStopped stopped,
-  ) async {
-    final n = stopped.count;
-    final keep = await showDialog<bool>(
+    ScaffoldMessengerState messenger, {
+    required int count,
+    required String readSoFar,
+    required Future<int> Function() keep,
+    required void Function() discard,
+  }) async {
+    final n = count;
+    final kept = await showDialog<bool>(
       context: context,
       // A stray tap outside must not throw the drafts away
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Keep the drafts found so far?'),
         content: Text(
-          '$n ${n == 1 ? 'draft was' : 'drafts were'} found in the first '
-          '${stopped.pagesRead} of ${stopped.pageCount} pages.',
+          '$n ${n == 1 ? 'draft was' : 'drafts were'} found in $readSoFar.',
         ),
         actions: [
           TextButton(
@@ -149,15 +159,15 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
         ],
       ),
     );
-    if (keep != true || !mounted) {
-      notifier.discardPartial();
+    if (kept != true || !mounted) {
+      discard();
       return;
     }
-    var kept = 0;
+    var added = 0;
     final saved = await runSave(context, ref, () async {
-      kept = await notifier.keepPartial();
+      added = await keep();
     });
-    if (saved) _reportPdf(messenger, kept, 0);
+    if (saved) _reportPdf(messenger, added, 0);
   }
 
   Future<void> _import(
@@ -195,16 +205,33 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
     );
   }
 
-  Future<void> _importImages(ImageImportKind kind) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final result = await ref.read(imageImportProvider.notifier).import(kind);
-    if (mounted) _reportImport(messenger, result);
-  }
+  Future<void> _importImages(ImageImportKind kind) =>
+      _runImageImport((n) => n.import(kind));
 
-  Future<void> _retryImages() async {
+  Future<void> _retryImages() => _runImageImport((n) => n.retry());
+
+  Future<void> _runImageImport(
+    Future<ImageImportResult> Function(ImageImportNotifier) run,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final result = await ref.read(imageImportProvider.notifier).retry();
-    if (mounted) _reportImport(messenger, result);
+    final notifier = ref.read(imageImportProvider.notifier);
+    final result = await run(notifier);
+    if (!mounted) return;
+    if (result case ImageImportStopped(
+      :final count,
+      :final imagesRead,
+      :final imageCount,
+    )) {
+      await _keepOrDiscard(
+        messenger,
+        count: count,
+        readSoFar: 'the first $imagesRead of $imageCount images',
+        keep: notifier.keepPartial,
+        discard: notifier.discardPartial,
+      );
+      return;
+    }
+    _reportImport(messenger, result);
   }
 
   Future<void> _openSettings() async {
@@ -286,13 +313,12 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
         if (!_hidden.contains(d.id)) d,
     ];
     final selectedCount = drafts.where((d) => d.selected).length;
-    final ocrProgress = ref.watch(ocrProgressProvider);
     final importState = ref.watch(deckImportProvider);
     final imageState = ref.watch(imageImportProvider);
     final pdfState = ref.watch(pdfImportProvider);
-    final pdfBusy = pdfState is PdfImportReading;
-    final scanning = imageState is ImageImportScanning || pdfBusy;
-    final reading = importState is ImportReading;
+    final activity = ref.watch(inboxActivityProvider);
+    // One import at a time: while any runs, the other sources wait.
+    final importing = activity is InboxImporting;
     // Watched so the decks are loaded by the time the deck chooser opens; the
     // save button stays disabled until they are.
     final decksReady = ref.watch(decksProvider).hasValue;
@@ -327,7 +353,7 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: scanning || reading || _busy
+                        onPressed: importing || _busy
                             ? null
                             : () => _importImages(ImageImportKind.gallery),
                         icon: const Icon(LucideIcons.images),
@@ -337,7 +363,7 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: scanning || reading || _busy
+                        onPressed: importing || _busy
                             ? null
                             : () => _importImages(ImageImportKind.camera),
                         icon: const Icon(LucideIcons.camera),
@@ -351,7 +377,7 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: scanning || reading || _busy
+                  onPressed: importing || _busy
                       ? null
                       : () => _importPdf((n) => n.pickAndImport()),
                   icon: const Icon(LucideIcons.fileText),
@@ -360,45 +386,23 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
               ),
               const SizedBox(height: 4),
               TextButton.icon(
-                onPressed: reading || scanning
+                onPressed: importing
                     ? null
                     : () => _import((n) => n.pickAndImport()),
                 icon: const Icon(LucideIcons.fileUp, size: 18),
                 label: const Text('Import a shared deck (.mindstack)'),
               ),
-              if (ocrProgress != null) ...[
+              if (activity case final InboxImporting current) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: ocrProgress),
-              ],
-              if (pdfState case PdfImportReading(
-                :final page,
-                :final pageCount,
-                :final cancelling,
-              )) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        cancelling
-                            ? 'STOPPING AFTER THIS PAGE…'
-                            : page == 0
-                            ? 'OPENING PDF…'
-                            : 'READING PAGE $page OF $pageCount',
-                        style: kMonoLabel,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: cancelling
-                          ? null
-                          : ref.read(pdfImportProvider.notifier).cancel,
-                      child: const Text('Cancel'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: page == 0 ? null : page / pageCount,
+                _ImportProgress(
+                  activity: current,
+                  onCancel: switch (current.kind) {
+                    ImportKind.pdf =>
+                      ref.read(pdfImportProvider.notifier).cancel,
+                    ImportKind.images =>
+                      ref.read(imageImportProvider.notifier).cancel,
+                    ImportKind.deckFile => null,
+                  },
                 ),
               ],
               if (pdfState case PdfImportFailed(
@@ -412,12 +416,6 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                   onRetry: canRetry ? () => _importPdf((n) => n.retry()) : null,
                   onChooseAnother: () => _importPdf((n) => n.pickAndImport()),
                 ),
-              ],
-              if (reading) ...[
-                const SizedBox(height: 12),
-                const Text('READING DECK FILE…', style: kMonoLabel),
-                const SizedBox(height: 8),
-                const LinearProgressIndicator(),
               ],
               if (importState case ImportFailed(:final message)) ...[
                 const SizedBox(height: 12),
@@ -451,7 +449,7 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
           ],
         ),
         const SizedBox(height: 8),
-        if (drafts.isEmpty && !reading)
+        if (drafts.isEmpty && !importing)
           SoftCard(
             padding: const EdgeInsets.all(32),
             child: Center(
@@ -472,15 +470,15 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
           ),
           const SizedBox(height: 12),
         ],
-        if (reading)
+        // Figma "Inbox (Loading State)": placeholders while any import reads.
+        if (importing)
           for (var i = 0; i < 3; i++) ...[
             const _DraftSkeleton(),
             const SizedBox(height: 12),
           ],
         if (drafts.isNotEmpty)
           FilledButton(
-            onPressed:
-                selectedCount == 0 || _busy || !decksReady || reading || pdfBusy
+            onPressed: selectedCount == 0 || _busy || !decksReady || importing
                 ? null
                 : _chooseDeck,
             child: Text('Save selected ($selectedCount) to a deck'),
@@ -673,6 +671,58 @@ class _ImportError extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The single progress row for whichever import is running: what is being
+/// read, a bar, and Cancel for images and PDFs
+class _ImportProgress extends StatelessWidget {
+  const _ImportProgress({required this.activity, required this.onCancel});
+
+  final InboxImporting activity;
+
+  /// Null for imports that cannot be stopped part-way
+  final VoidCallback? onCancel;
+
+  String get _label {
+    final InboxImporting(:kind, :step, :steps, :cancelling) = activity;
+    return switch (kind) {
+      ImportKind.deckFile => 'READING DECK FILE…',
+      ImportKind.pdf when cancelling => 'STOPPING AFTER THIS PAGE…',
+      ImportKind.pdf when step == 0 => 'OPENING PDF…',
+      ImportKind.pdf => 'READING PAGE $step OF $steps',
+      ImportKind.images when cancelling => 'STOPPING AFTER THIS IMAGE…',
+      ImportKind.images when steps == 0 => 'WAITING FOR IMAGES…',
+      ImportKind.images => 'READING IMAGE $step OF $steps',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cancel = onCancel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              // Announced as it changes, so screen readers hear the progress.
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_label, style: kMonoLabel),
+              ),
+            ),
+            if (cancel != null && activity.canCancel)
+              TextButton(
+                onPressed: activity.cancelling ? null : cancel,
+                child: const Text('Cancel'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(value: activity.progress),
       ],
     );
   }

@@ -474,6 +474,98 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('What is osmosis?'), findsOneWidget);
     });
+
+    testWidgets('a scan shows which image is read, with placeholders', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+          ]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock('Q: What is diffusion?\nA: Spread')]),
+        ],
+      );
+      h.recognizer.gate = gate;
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('READING IMAGE 1 OF 2'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('No drafts yet. Import something above.'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('READING IMAGE'), findsNothing);
+      expect(find.text('2 drafts imported'), findsOneWidget);
+    });
+
+    Future<Harness> cancelAfterFirstImage(WidgetTester tester) async {
+      final gate = Completer<void>();
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+            const FakePickedImage('/tmp/3.png'),
+          ]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+      h.recognizer.gate = gate;
+      await tester.tap(find.text('Screenshots'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(find.text('STOPPING AFTER THIS IMAGE…'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('Cancel then Keep adds the drafts from the images read', (
+      tester,
+    ) async {
+      await cancelAfterFirstImage(tester);
+
+      expect(
+        find.text('1 draft was found in the first 1 of 3 images.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(find.text('1 draft imported'), findsOneWidget);
+    });
+
+    testWidgets('Cancel then Discard adds nothing', (tester) async {
+      await cancelAfterFirstImage(tester);
+
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsNothing);
+      expect(
+        find.text('No drafts yet. Import something above.'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('PDF import', () {
