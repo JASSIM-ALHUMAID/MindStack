@@ -104,6 +104,10 @@ final class ReminderCommands {
     }
   }
 
+  /// Opens this app's system settings page so notifications can be allowed;
+  /// false when the platform refused to open it
+  Future<bool> openSystemSettings() => _ref.read(appSettingsProvider).open();
+
   /// Opens the Review tab with a fresh due-card queue, as tapping the
   /// reminder promises
   void openReview() {

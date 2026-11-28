@@ -19,6 +19,7 @@ import '../save_feedback.dart';
 import '../widgets/async_value_view.dart';
 import '../widgets/common.dart';
 import '../widgets/content_text.dart';
+import '../widgets/reminder_sheet.dart';
 
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
@@ -126,22 +127,44 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
               ? "TODAY'S QUEUE · COMPLETE"
               : "TODAY'S QUEUE · $total DUE",
           title: 'Review',
-          trailing: TextButton.icon(
-            onPressed: () async {
-              await runSave(
-                context,
-                ref,
-                () => ref.read(settingsProvider.notifier).toggleTts(),
-              );
-            },
-            icon: Icon(
-              settings.ttsEnabled ? LucideIcons.volume2 : LucideIcons.volumeX,
-              size: 18,
-            ),
-            label: Text(
-              settings.ttsEnabled ? 'TTS ON' : 'TTS OFF',
-              style: kMonoLabel,
-            ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: settings.remindersEnabled
+                    ? 'Study reminder: on'
+                    : 'Study reminder: off',
+                onPressed: () => unawaited(showReminderSheet(context)),
+                icon: Icon(
+                  settings.remindersEnabled
+                      ? LucideIcons.bellRing
+                      : LucideIcons.bell,
+                  size: 20,
+                  color: settings.remindersEnabled
+                      ? AppColors.primary
+                      : AppColors.muted,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  await runSave(
+                    context,
+                    ref,
+                    () => ref.read(settingsProvider.notifier).toggleTts(),
+                  );
+                },
+                icon: Icon(
+                  settings.ttsEnabled
+                      ? LucideIcons.volume2
+                      : LucideIcons.volumeX,
+                  size: 18,
+                ),
+                label: Text(
+                  settings.ttsEnabled ? 'TTS ON' : 'TTS OFF',
+                  style: kMonoLabel,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
