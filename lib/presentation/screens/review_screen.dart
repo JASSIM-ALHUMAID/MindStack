@@ -17,6 +17,7 @@ import '../../theme/app_theme.dart';
 import '../format.dart';
 import '../save_feedback.dart';
 import '../widgets/async_value_view.dart';
+import '../widgets/choice_list.dart';
 import '../widgets/common.dart';
 import '../widgets/content_text.dart';
 import '../widgets/reminder_sheet.dart';
@@ -309,12 +310,23 @@ class _CardView extends ConsumerWidget {
                     card.question,
                     style: kSerifTitle.copyWith(fontSize: 24),
                   ),
-                  if (showAnswer) ...[
+                  if (card.isMultipleChoice) ...[
                     const SizedBox(height: 12),
-                    ContentText(
-                      card.answer,
+                    ChoiceList(
+                      choices: card.choices,
+                      correctIndex: card.correctIndex,
+                      markCorrect: showAnswer,
                       style: const TextStyle(fontSize: 16, height: 1.5),
                     ),
+                  ],
+                  if (showAnswer) ...[
+                    if (!card.isMultipleChoice) ...[
+                      const SizedBox(height: 12),
+                      ContentText(
+                        card.answer,
+                        style: const TextStyle(fontSize: 16, height: 1.5),
+                      ),
+                    ],
                     if (card.sourceRef != null) ...[
                       const SizedBox(height: 16),
                       const Divider(height: 1),

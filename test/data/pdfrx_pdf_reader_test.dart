@@ -65,35 +65,61 @@ void main() {
 
     expect(read.failedPages, 0);
     expect(recognizer.paths, isEmpty, reason: 'text layer, no OCR');
-    expect(drafts.map((d) => (d.sourceRef, d.question, d.answer)), [
-      ('Page 2', 'What is the powerhouse of the cell?', 'The mitochondria'),
-      (
-        'Page 3',
-        'What are the three types of memory?',
-        'Sensory memory\nWorking memory\nLong-term memory',
+    expect(
+      drafts.map(
+        (d) => (
+          d.sourceRef,
+          d.question,
+          d.answer,
+          d.choices.join(' | '),
+          d.correctIndex,
+        ),
       ),
-      (
-        'Page 4',
-        'Which of the following is a programming language?\n'
-            'A. HTML\nB. Python\nC. CSS\nD. JSON',
-        'B. Python',
-      ),
-      (
-        'Page 5',
-        'Which of these is a version control system?\nA. Git\nB. HTML\nC. CSS',
-        'A. Git',
-      ),
-      (
-        'Page 6',
-        'Which of these is a markup language?\na) HTML\nb) Python',
-        'a) HTML',
-      ),
-      (
-        'Page 7',
-        'What is working memory?',
-        'A small store of information held while doing a task',
-      ),
-    ]);
+      [
+        (
+          'Page 2',
+          'What is the powerhouse of the cell?',
+          'The mitochondria',
+          '',
+          null,
+        ),
+        (
+          'Page 3',
+          'What are the three types of memory?',
+          'Sensory memory\nWorking memory\nLong-term memory',
+          '',
+          null,
+        ),
+        (
+          'Page 4',
+          'Which of the following is a programming language?',
+          'Python',
+          'HTML | Python | CSS | JSON',
+          1,
+        ),
+        (
+          'Page 5',
+          'Which of these is a version control system?',
+          'Git',
+          'Git | HTML | CSS',
+          0,
+        ),
+        (
+          'Page 6',
+          'Which of these is a markup language?',
+          'HTML',
+          'HTML | Python',
+          0,
+        ),
+        (
+          'Page 7',
+          'What is working memory?',
+          'A small store of information held while doing a task',
+          '',
+          null,
+        ),
+      ],
+    );
   });
 
   test('draws a page as a PNG within the size limit', () async {

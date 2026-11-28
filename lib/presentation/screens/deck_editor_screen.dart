@@ -13,6 +13,7 @@ import '../../application/library.dart';
 import '../../application/review.dart';
 import '../../application/services.dart';
 import '../../application/tab.dart';
+import '../../domain/choices.dart';
 import '../../domain/mindstack_file.dart';
 import '../../domain/models/deck.dart';
 import '../../domain/models/flashcard.dart';
@@ -111,7 +112,10 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
         cards: [
           for (final card in cards)
             MindstackCard(
-              question: card.question,
+              // The file has no choice fields, so they go into the question
+              question: card.isMultipleChoice
+                  ? questionWithChoices(card.question, card.choices)
+                  : card.question,
               answer: card.answer,
               source: card.source,
             ),

@@ -1,3 +1,4 @@
+import '../choices.dart';
 import '../enums.dart';
 
 /// A question/answer card with its spaced-repetition state.
@@ -8,6 +9,8 @@ class Flashcard {
     required this.deckId,
     required this.question,
     required this.answer,
+    this.choices = const [],
+    this.correctIndex,
     this.source = CardSource.manual,
     this.sourceRef,
     this.intervalDays = 0,
@@ -26,8 +29,14 @@ class Flashcard {
   /// Front of the card.
   final String question;
 
-  /// Back of the card.
+  /// Back of the card; for a multiple-choice card, the correct choice.
   final String answer;
+
+  /// Multiple-choice options without their labels; empty for a plain card.
+  final List<String> choices;
+
+  /// Index into [choices] of the correct one; null for a plain card.
+  final int? correctIndex;
 
   /// How the card was created.
   final CardSource source;
@@ -54,8 +63,28 @@ class Flashcard {
   /// Whether the card has never been reviewed successfully.
   bool get isNew => repetitions == 0;
 
+  bool get isMultipleChoice => choices.isNotEmpty;
+
+  /// A copy with the choices replaced; pass an empty list and null to make
+  /// it a plain card.
+  Flashcard withChoices(List<String> choices, int? correctIndex) => Flashcard(
+    id: id,
+    deckId: deckId,
+    question: question,
+    answer: answer,
+    choices: choices,
+    correctIndex: correctIndex,
+    source: source,
+    sourceRef: sourceRef,
+    intervalDays: intervalDays,
+    ease: ease,
+    repetitions: repetitions,
+    dueAt: dueAt,
+    mastery: mastery,
+  );
+
   /// A copy with the given fields replaced. `id`, `source` and `sourceRef`
-  /// never change.
+  /// never change; the choices are kept.
   Flashcard copyWith({
     String? deckId,
     String? question,
@@ -71,6 +100,8 @@ class Flashcard {
       deckId: deckId ?? this.deckId,
       question: question ?? this.question,
       answer: answer ?? this.answer,
+      choices: choices,
+      correctIndex: correctIndex,
       source: source,
       sourceRef: sourceRef,
       intervalDays: intervalDays ?? this.intervalDays,
@@ -89,6 +120,8 @@ class Flashcard {
           other.deckId == deckId &&
           other.question == question &&
           other.answer == answer &&
+          sameChoices(other.choices, choices) &&
+          other.correctIndex == correctIndex &&
           other.source == source &&
           other.sourceRef == sourceRef &&
           other.intervalDays == intervalDays &&
@@ -103,6 +136,8 @@ class Flashcard {
     deckId,
     question,
     answer,
+    Object.hashAll(choices),
+    correctIndex,
     source,
     sourceRef,
     intervalDays,
@@ -115,7 +150,8 @@ class Flashcard {
   @override
   String toString() =>
       'Flashcard(id: $id, deckId: $deckId, '
-      'question: $question, answer: $answer, source: ${source.name}, '
+      'question: $question, answer: $answer, choices: $choices, '
+      'correctIndex: $correctIndex, source: ${source.name}, '
       'sourceRef: $sourceRef, intervalDays: $intervalDays, ease: $ease, '
       'repetitions: $repetitions, dueAt: $dueAt, mastery: $mastery)';
 }

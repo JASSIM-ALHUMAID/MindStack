@@ -661,6 +661,27 @@ class $FlashcardsTable extends Flashcards
     defaultValue: const Constant(0),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> choices =
+      GeneratedColumn<String>(
+        'choices',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>($FlashcardsTable.$converterchoices);
+  static const VerificationMeta _correctIndexMeta = const VerificationMeta(
+    'correctIndex',
+  );
+  @override
+  late final GeneratedColumn<int> correctIndex = GeneratedColumn<int>(
+    'correct_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     deckId,
@@ -673,6 +694,8 @@ class $FlashcardsTable extends Flashcards
     repetitions,
     dueAt,
     mastery,
+    choices,
+    correctIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -759,6 +782,15 @@ class $FlashcardsTable extends Flashcards
         mastery.isAcceptableOrUnknown(data['mastery']!, _masteryMeta),
       );
     }
+    if (data.containsKey('correct_index')) {
+      context.handle(
+        _correctIndexMeta,
+        correctIndex.isAcceptableOrUnknown(
+          data['correct_index']!,
+          _correctIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -814,6 +846,16 @@ class $FlashcardsTable extends Flashcards
         DriftSqlType.double,
         data['${effectivePrefix}mastery'],
       )!,
+      choices: $FlashcardsTable.$converterchoices.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}choices'],
+        )!,
+      ),
+      correctIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correct_index'],
+      ),
     );
   }
 
@@ -824,6 +866,8 @@ class $FlashcardsTable extends Flashcards
 
   static JsonTypeConverter2<CardSource, String, String> $convertersource =
       const EnumNameConverter<CardSource>(CardSource.values);
+  static TypeConverter<List<String>, String> $converterchoices =
+      const ChoicesConverter();
 }
 
 class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
@@ -838,6 +882,12 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
   final int repetitions;
   final DateTime dueAt;
   final double mastery;
+
+  /// Multiple-choice options; `[]` for a plain card. Added in schema v3.
+  final List<String> choices;
+
+  /// Index into [choices] of the correct one. Added in schema v3.
+  final int? correctIndex;
   const FlashcardRow({
     required this.id,
     required this.deckId,
@@ -850,6 +900,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
     required this.repetitions,
     required this.dueAt,
     required this.mastery,
+    required this.choices,
+    this.correctIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -871,6 +923,14 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
     map['repetitions'] = Variable<int>(repetitions);
     map['due_at'] = Variable<DateTime>(dueAt);
     map['mastery'] = Variable<double>(mastery);
+    {
+      map['choices'] = Variable<String>(
+        $FlashcardsTable.$converterchoices.toSql(choices),
+      );
+    }
+    if (!nullToAbsent || correctIndex != null) {
+      map['correct_index'] = Variable<int>(correctIndex);
+    }
     return map;
   }
 
@@ -889,6 +949,10 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
       repetitions: Value(repetitions),
       dueAt: Value(dueAt),
       mastery: Value(mastery),
+      choices: Value(choices),
+      correctIndex: correctIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correctIndex),
     );
   }
 
@@ -911,6 +975,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
       repetitions: serializer.fromJson<int>(json['repetitions']),
       dueAt: serializer.fromJson<DateTime>(json['dueAt']),
       mastery: serializer.fromJson<double>(json['mastery']),
+      choices: serializer.fromJson<List<String>>(json['choices']),
+      correctIndex: serializer.fromJson<int?>(json['correctIndex']),
     );
   }
   @override
@@ -930,6 +996,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
       'repetitions': serializer.toJson<int>(repetitions),
       'dueAt': serializer.toJson<DateTime>(dueAt),
       'mastery': serializer.toJson<double>(mastery),
+      'choices': serializer.toJson<List<String>>(choices),
+      'correctIndex': serializer.toJson<int?>(correctIndex),
     };
   }
 
@@ -945,6 +1013,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
     int? repetitions,
     DateTime? dueAt,
     double? mastery,
+    List<String>? choices,
+    Value<int?> correctIndex = const Value.absent(),
   }) => FlashcardRow(
     id: id ?? this.id,
     deckId: deckId ?? this.deckId,
@@ -957,6 +1027,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
     repetitions: repetitions ?? this.repetitions,
     dueAt: dueAt ?? this.dueAt,
     mastery: mastery ?? this.mastery,
+    choices: choices ?? this.choices,
+    correctIndex: correctIndex.present ? correctIndex.value : this.correctIndex,
   );
   FlashcardRow copyWithCompanion(FlashcardsCompanion data) {
     return FlashcardRow(
@@ -975,6 +1047,10 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
           : this.repetitions,
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
       mastery: data.mastery.present ? data.mastery.value : this.mastery,
+      choices: data.choices.present ? data.choices.value : this.choices,
+      correctIndex: data.correctIndex.present
+          ? data.correctIndex.value
+          : this.correctIndex,
     );
   }
 
@@ -991,7 +1067,9 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
           ..write('ease: $ease, ')
           ..write('repetitions: $repetitions, ')
           ..write('dueAt: $dueAt, ')
-          ..write('mastery: $mastery')
+          ..write('mastery: $mastery, ')
+          ..write('choices: $choices, ')
+          ..write('correctIndex: $correctIndex')
           ..write(')'))
         .toString();
   }
@@ -1009,6 +1087,8 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
     repetitions,
     dueAt,
     mastery,
+    choices,
+    correctIndex,
   );
   @override
   bool operator ==(Object other) =>
@@ -1024,7 +1104,9 @@ class FlashcardRow extends DataClass implements Insertable<FlashcardRow> {
           other.ease == this.ease &&
           other.repetitions == this.repetitions &&
           other.dueAt == this.dueAt &&
-          other.mastery == this.mastery);
+          other.mastery == this.mastery &&
+          other.choices == this.choices &&
+          other.correctIndex == this.correctIndex);
 }
 
 class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
@@ -1039,6 +1121,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
   final Value<int> repetitions;
   final Value<DateTime> dueAt;
   final Value<double> mastery;
+  final Value<List<String>> choices;
+  final Value<int?> correctIndex;
   final Value<int> rowid;
   const FlashcardsCompanion({
     this.id = const Value.absent(),
@@ -1052,6 +1136,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
     this.repetitions = const Value.absent(),
     this.dueAt = const Value.absent(),
     this.mastery = const Value.absent(),
+    this.choices = const Value.absent(),
+    this.correctIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FlashcardsCompanion.insert({
@@ -1066,6 +1152,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
     this.repetitions = const Value.absent(),
     required DateTime dueAt,
     this.mastery = const Value.absent(),
+    this.choices = const Value.absent(),
+    this.correctIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        deckId = Value(deckId),
@@ -1085,6 +1173,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
     Expression<int>? repetitions,
     Expression<DateTime>? dueAt,
     Expression<double>? mastery,
+    Expression<String>? choices,
+    Expression<int>? correctIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1099,6 +1189,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
       if (repetitions != null) 'repetitions': repetitions,
       if (dueAt != null) 'due_at': dueAt,
       if (mastery != null) 'mastery': mastery,
+      if (choices != null) 'choices': choices,
+      if (correctIndex != null) 'correct_index': correctIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1115,6 +1207,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
     Value<int>? repetitions,
     Value<DateTime>? dueAt,
     Value<double>? mastery,
+    Value<List<String>>? choices,
+    Value<int?>? correctIndex,
     Value<int>? rowid,
   }) {
     return FlashcardsCompanion(
@@ -1129,6 +1223,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
       repetitions: repetitions ?? this.repetitions,
       dueAt: dueAt ?? this.dueAt,
       mastery: mastery ?? this.mastery,
+      choices: choices ?? this.choices,
+      correctIndex: correctIndex ?? this.correctIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1171,6 +1267,14 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
     if (mastery.present) {
       map['mastery'] = Variable<double>(mastery.value);
     }
+    if (choices.present) {
+      map['choices'] = Variable<String>(
+        $FlashcardsTable.$converterchoices.toSql(choices.value),
+      );
+    }
+    if (correctIndex.present) {
+      map['correct_index'] = Variable<int>(correctIndex.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1191,6 +1295,8 @@ class FlashcardsCompanion extends UpdateCompanion<FlashcardRow> {
           ..write('repetitions: $repetitions, ')
           ..write('dueAt: $dueAt, ')
           ..write('mastery: $mastery, ')
+          ..write('choices: $choices, ')
+          ..write('correctIndex: $correctIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1279,6 +1385,27 @@ class $DraftCardsTable extends DraftCards
     requiredDuringInsert: true,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> choices =
+      GeneratedColumn<String>(
+        'choices',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>($DraftCardsTable.$converterchoices);
+  static const VerificationMeta _correctIndexMeta = const VerificationMeta(
+    'correctIndex',
+  );
+  @override
+  late final GeneratedColumn<int> correctIndex = GeneratedColumn<int>(
+    'correct_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     source,
@@ -1287,6 +1414,8 @@ class $DraftCardsTable extends DraftCards
     answer,
     selected,
     position,
+    choices,
+    correctIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1343,6 +1472,15 @@ class $DraftCardsTable extends DraftCards
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('correct_index')) {
+      context.handle(
+        _correctIndexMeta,
+        correctIndex.isAcceptableOrUnknown(
+          data['correct_index']!,
+          _correctIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1382,6 +1520,16 @@ class $DraftCardsTable extends DraftCards
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      choices: $DraftCardsTable.$converterchoices.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}choices'],
+        )!,
+      ),
+      correctIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correct_index'],
+      ),
     );
   }
 
@@ -1392,6 +1540,8 @@ class $DraftCardsTable extends DraftCards
 
   static JsonTypeConverter2<CardSource, String, String> $convertersource =
       const EnumNameConverter<CardSource>(CardSource.values);
+  static TypeConverter<List<String>, String> $converterchoices =
+      const ChoicesConverter();
 }
 
 class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
@@ -1404,6 +1554,12 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
 
   /// Sort key for the Inbox list. Added in schema v2.
   final int position;
+
+  /// Multiple-choice options; `[]` for a plain draft. Added in schema v3.
+  final List<String> choices;
+
+  /// Index into [choices] of the correct one. Added in schema v3.
+  final int? correctIndex;
   const DraftCardRow({
     required this.id,
     required this.source,
@@ -1412,6 +1568,8 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
     required this.answer,
     required this.selected,
     required this.position,
+    required this.choices,
+    this.correctIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1427,6 +1585,14 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
     map['answer'] = Variable<String>(answer);
     map['selected'] = Variable<bool>(selected);
     map['position'] = Variable<int>(position);
+    {
+      map['choices'] = Variable<String>(
+        $DraftCardsTable.$converterchoices.toSql(choices),
+      );
+    }
+    if (!nullToAbsent || correctIndex != null) {
+      map['correct_index'] = Variable<int>(correctIndex);
+    }
     return map;
   }
 
@@ -1439,6 +1605,10 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
       answer: Value(answer),
       selected: Value(selected),
       position: Value(position),
+      choices: Value(choices),
+      correctIndex: correctIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(correctIndex),
     );
   }
 
@@ -1457,6 +1627,8 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
       answer: serializer.fromJson<String>(json['answer']),
       selected: serializer.fromJson<bool>(json['selected']),
       position: serializer.fromJson<int>(json['position']),
+      choices: serializer.fromJson<List<String>>(json['choices']),
+      correctIndex: serializer.fromJson<int?>(json['correctIndex']),
     );
   }
   @override
@@ -1472,6 +1644,8 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
       'answer': serializer.toJson<String>(answer),
       'selected': serializer.toJson<bool>(selected),
       'position': serializer.toJson<int>(position),
+      'choices': serializer.toJson<List<String>>(choices),
+      'correctIndex': serializer.toJson<int?>(correctIndex),
     };
   }
 
@@ -1483,6 +1657,8 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
     String? answer,
     bool? selected,
     int? position,
+    List<String>? choices,
+    Value<int?> correctIndex = const Value.absent(),
   }) => DraftCardRow(
     id: id ?? this.id,
     source: source ?? this.source,
@@ -1491,6 +1667,8 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
     answer: answer ?? this.answer,
     selected: selected ?? this.selected,
     position: position ?? this.position,
+    choices: choices ?? this.choices,
+    correctIndex: correctIndex.present ? correctIndex.value : this.correctIndex,
   );
   DraftCardRow copyWithCompanion(DraftCardsCompanion data) {
     return DraftCardRow(
@@ -1501,6 +1679,10 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
       answer: data.answer.present ? data.answer.value : this.answer,
       selected: data.selected.present ? data.selected.value : this.selected,
       position: data.position.present ? data.position.value : this.position,
+      choices: data.choices.present ? data.choices.value : this.choices,
+      correctIndex: data.correctIndex.present
+          ? data.correctIndex.value
+          : this.correctIndex,
     );
   }
 
@@ -1513,14 +1695,25 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
           ..write('question: $question, ')
           ..write('answer: $answer, ')
           ..write('selected: $selected, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('choices: $choices, ')
+          ..write('correctIndex: $correctIndex')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, source, sourceRef, question, answer, selected, position);
+  int get hashCode => Object.hash(
+    id,
+    source,
+    sourceRef,
+    question,
+    answer,
+    selected,
+    position,
+    choices,
+    correctIndex,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1531,7 +1724,9 @@ class DraftCardRow extends DataClass implements Insertable<DraftCardRow> {
           other.question == this.question &&
           other.answer == this.answer &&
           other.selected == this.selected &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.choices == this.choices &&
+          other.correctIndex == this.correctIndex);
 }
 
 class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
@@ -1542,6 +1737,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
   final Value<String> answer;
   final Value<bool> selected;
   final Value<int> position;
+  final Value<List<String>> choices;
+  final Value<int?> correctIndex;
   final Value<int> rowid;
   const DraftCardsCompanion({
     this.id = const Value.absent(),
@@ -1551,6 +1748,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
     this.answer = const Value.absent(),
     this.selected = const Value.absent(),
     this.position = const Value.absent(),
+    this.choices = const Value.absent(),
+    this.correctIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DraftCardsCompanion.insert({
@@ -1561,6 +1760,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
     required String answer,
     this.selected = const Value.absent(),
     required int position,
+    this.choices = const Value.absent(),
+    this.correctIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        source = Value(source),
@@ -1576,6 +1777,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
     Expression<String>? answer,
     Expression<bool>? selected,
     Expression<int>? position,
+    Expression<String>? choices,
+    Expression<int>? correctIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1586,6 +1789,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
       if (answer != null) 'answer': answer,
       if (selected != null) 'selected': selected,
       if (position != null) 'position': position,
+      if (choices != null) 'choices': choices,
+      if (correctIndex != null) 'correct_index': correctIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1598,6 +1803,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
     Value<String>? answer,
     Value<bool>? selected,
     Value<int>? position,
+    Value<List<String>>? choices,
+    Value<int?>? correctIndex,
     Value<int>? rowid,
   }) {
     return DraftCardsCompanion(
@@ -1608,6 +1815,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
       answer: answer ?? this.answer,
       selected: selected ?? this.selected,
       position: position ?? this.position,
+      choices: choices ?? this.choices,
+      correctIndex: correctIndex ?? this.correctIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1638,6 +1847,14 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (choices.present) {
+      map['choices'] = Variable<String>(
+        $DraftCardsTable.$converterchoices.toSql(choices.value),
+      );
+    }
+    if (correctIndex.present) {
+      map['correct_index'] = Variable<int>(correctIndex.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1654,6 +1871,8 @@ class DraftCardsCompanion extends UpdateCompanion<DraftCardRow> {
           ..write('answer: $answer, ')
           ..write('selected: $selected, ')
           ..write('position: $position, ')
+          ..write('choices: $choices, ')
+          ..write('correctIndex: $correctIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2944,6 +3163,8 @@ typedef $$FlashcardsTableCreateCompanionBuilder = FlashcardsCompanion Function({
   Value<int> repetitions,
   required DateTime dueAt,
   Value<double> mastery,
+  Value<List<String>> choices,
+  Value<int?> correctIndex,
   Value<int> rowid,
 });
 typedef $$FlashcardsTableUpdateCompanionBuilder = FlashcardsCompanion Function({
@@ -2958,6 +3179,8 @@ typedef $$FlashcardsTableUpdateCompanionBuilder = FlashcardsCompanion Function({
   Value<int> repetitions,
   Value<DateTime> dueAt,
   Value<double> mastery,
+  Value<List<String>> choices,
+  Value<int?> correctIndex,
   Value<int> rowid,
 });
 
@@ -3058,6 +3281,17 @@ class $$FlashcardsTableFilterComposer
 
   ColumnFilters<double> get mastery => $composableBuilder(
     column: $table.mastery,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get choices => $composableBuilder(
+    column: $table.choices,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3169,6 +3403,16 @@ class $$FlashcardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get choices => $composableBuilder(
+    column: $table.choices,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$DecksTableOrderingComposer get deckId {
     final $$DecksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3235,6 +3479,14 @@ class $$FlashcardsTableAnnotationComposer
 
   GeneratedColumn<double> get mastery =>
       $composableBuilder(column: $table.mastery, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get choices =>
+      $composableBuilder(column: $table.choices, builder: (column) => column);
+
+  GeneratedColumn<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
+    builder: (column) => column,
+  );
 
   $$DecksTableAnnotationComposer get deckId {
     final $$DecksTableAnnotationComposer composer = $composerBuilder(
@@ -3324,6 +3576,8 @@ class $$FlashcardsTableTableManager
                 Value<int> repetitions = const Value.absent(),
                 Value<DateTime> dueAt = const Value.absent(),
                 Value<double> mastery = const Value.absent(),
+                Value<List<String>> choices = const Value.absent(),
+                Value<int?> correctIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FlashcardsCompanion(
                 id: id,
@@ -3337,6 +3591,8 @@ class $$FlashcardsTableTableManager
                 repetitions: repetitions,
                 dueAt: dueAt,
                 mastery: mastery,
+                choices: choices,
+                correctIndex: correctIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3352,6 +3608,8 @@ class $$FlashcardsTableTableManager
                 Value<int> repetitions = const Value.absent(),
                 required DateTime dueAt,
                 Value<double> mastery = const Value.absent(),
+                Value<List<String>> choices = const Value.absent(),
+                Value<int?> correctIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FlashcardsCompanion.insert(
                 id: id,
@@ -3365,6 +3623,8 @@ class $$FlashcardsTableTableManager
                 repetitions: repetitions,
                 dueAt: dueAt,
                 mastery: mastery,
+                choices: choices,
+                correctIndex: correctIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3461,6 +3721,8 @@ typedef $$DraftCardsTableCreateCompanionBuilder = DraftCardsCompanion Function({
   required String answer,
   Value<bool> selected,
   required int position,
+  Value<List<String>> choices,
+  Value<int?> correctIndex,
   Value<int> rowid,
 });
 typedef $$DraftCardsTableUpdateCompanionBuilder = DraftCardsCompanion Function({
@@ -3471,6 +3733,8 @@ typedef $$DraftCardsTableUpdateCompanionBuilder = DraftCardsCompanion Function({
   Value<String> answer,
   Value<bool> selected,
   Value<int> position,
+  Value<List<String>> choices,
+  Value<int?> correctIndex,
   Value<int> rowid,
 });
 
@@ -3518,6 +3782,17 @@ class $$DraftCardsTableFilterComposer
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get choices => $composableBuilder(
+    column: $table.choices,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$DraftCardsTableOrderingComposer
@@ -3563,6 +3838,16 @@ class $$DraftCardsTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get choices => $composableBuilder(
+    column: $table.choices,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DraftCardsTableAnnotationComposer
@@ -3594,6 +3879,14 @@ class $$DraftCardsTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get choices =>
+      $composableBuilder(column: $table.choices, builder: (column) => column);
+
+  GeneratedColumn<int> get correctIndex => $composableBuilder(
+    column: $table.correctIndex,
+    builder: (column) => column,
+  );
 }
 
 class $$DraftCardsTableTableManager
@@ -3634,6 +3927,8 @@ class $$DraftCardsTableTableManager
                 Value<String> answer = const Value.absent(),
                 Value<bool> selected = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<List<String>> choices = const Value.absent(),
+                Value<int?> correctIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DraftCardsCompanion(
                 id: id,
@@ -3643,6 +3938,8 @@ class $$DraftCardsTableTableManager
                 answer: answer,
                 selected: selected,
                 position: position,
+                choices: choices,
+                correctIndex: correctIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3654,6 +3951,8 @@ class $$DraftCardsTableTableManager
                 required String answer,
                 Value<bool> selected = const Value.absent(),
                 required int position,
+                Value<List<String>> choices = const Value.absent(),
+                Value<int?> correctIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DraftCardsCompanion.insert(
                 id: id,
@@ -3663,6 +3962,8 @@ class $$DraftCardsTableTableManager
                 answer: answer,
                 selected: selected,
                 position: position,
+                choices: choices,
+                correctIndex: correctIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

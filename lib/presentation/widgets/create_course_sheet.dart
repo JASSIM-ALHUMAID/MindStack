@@ -5,14 +5,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../application/library.dart';
 import '../../application/services.dart';
 import '../../core/dates.dart';
+import '../../domain/models/course.dart';
 import '../../theme/app_theme.dart';
 import '../format.dart';
 import '../save_feedback.dart';
 import 'content_text.dart';
 import 'sheet_scaffold.dart';
 
-Future<void> showCreateCourseSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+/// Returns the new course, or null when the sheet is closed without saving.
+Future<Course?> showCreateCourseSheet(BuildContext context) {
+  return showModalBottomSheet<Course>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -62,19 +64,23 @@ class _CreateCourseSheetState extends ConsumerState<_CreateCourseSheet> {
     setState(() => _saving = true);
     final commands = ref.read(libraryCommandsProvider);
     final navigator = Navigator.of(context);
-    final saved = await runSave(
-      context,
-      ref,
-      () => commands.createCourse(
+    Course? course;
+    final saved = await runSave(context, ref, () async {
+      final id = await commands.createCourse(
         title: _titleController.text,
         examDate: _examDate!,
-      ),
-    );
+      );
+      course = Course(
+        id: id,
+        title: _titleController.text.trim(),
+        examDate: dateOnly(_examDate!),
+      );
+    });
     // The sheet may have been dismissed while saving; then there is nothing
     // left to close or re-enable.
     if (!mounted) return;
     if (saved) {
-      navigator.pop();
+      navigator.pop(course);
     } else {
       setState(() => _saving = false);
     }

@@ -83,12 +83,15 @@ abstract interface class DraftRepository {
   /// Flips the selection of draft [id]. Throws `NotFound` if missing.
   Future<void> toggleSelected(String id);
 
-  /// Writes only the text, so a concurrent tick is never overwritten.
-  /// Throws `NotFound` if missing.
+  /// Writes only the text and choices, so a concurrent tick is never
+  /// overwritten. Leaving out the choices makes it a plain draft. Throws
+  /// `NotFound` if missing.
   Future<void> updateText(
     String id, {
     required String question,
     required String answer,
+    List<String> choices = const [],
+    int? correctIndex,
   });
 
   /// Deletes the drafts with the given [ids].

@@ -112,4 +112,24 @@ void main() {
       (Difficulty.hard, 2),
     );
   });
+
+  test('a multiple-choice card offers its own choices in order', () {
+    final mcq = Flashcard(
+      id: 'mcq',
+      deckId: 'd1',
+      question: 'Which of these is a version control system?',
+      answer: 'Git',
+      choices: const ['Git', 'HTML', 'CSS'],
+      correctIndex: 0,
+      dueAt: DateTime(2026, 11, 4),
+    );
+
+    final quiz = buildQuiz([mcq, ..._cards(4)], count: 5, random: Random(3));
+    final question = quiz.singleWhere((q) => q.id == 'mcq');
+
+    expect(question.prompt, 'Which of these is a version control system?');
+    expect(question.options, ['Git', 'HTML', 'CSS']);
+    expect(question.correctIndex, 0);
+    expect(question.explanation, 'Git');
+  });
 }

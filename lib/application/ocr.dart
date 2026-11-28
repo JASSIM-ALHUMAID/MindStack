@@ -116,6 +116,8 @@ final class OcrImporter {
               sourceRef: sourceRef,
               question: segment.question,
               answer: segment.answer,
+              choices: segment.choices,
+              correctIndex: segment.correctIndex,
             ),
         ];
         final scannedAt = _clock.now();

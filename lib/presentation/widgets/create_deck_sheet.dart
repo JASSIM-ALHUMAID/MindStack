@@ -6,27 +6,37 @@ import 'package:go_router/go_router.dart';
 
 import '../../application/library.dart';
 import '../../domain/models/course.dart';
+import '../../domain/models/deck.dart';
 import '../../route_names.dart';
 import '../../theme/app_theme.dart';
 import '../save_feedback.dart';
 import 'content_text.dart';
 import 'sheet_scaffold.dart';
 
-/// Bottom sheet that adds an empty deck to [course], then opens it in the
-/// Deck Editor so the user can start adding cards. Same layout as Create Course.
-Future<void> showCreateDeckSheet(BuildContext context, Course course) {
-  return showModalBottomSheet<void>(
+/// Bottom sheet that adds an empty deck to [course] and returns it, or null
+/// when closed without saving. With [openDeck] it then opens the deck in the
+/// Deck Editor so the user can start adding cards. Same layout as Create
+/// Course.
+Future<Deck?> showCreateDeckSheet(
+  BuildContext context,
+  Course course, {
+  bool openDeck = true,
+}) {
+  return showModalBottomSheet<Deck>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => SheetScaffold(child: _CreateDeckSheet(course: course)),
+    builder: (_) => SheetScaffold(
+      child: _CreateDeckSheet(course: course, openDeck: openDeck),
+    ),
   );
 }
 
 class _CreateDeckSheet extends ConsumerStatefulWidget {
   final Course course;
+  final bool openDeck;
 
-  const _CreateDeckSheet({required this.course});
+  const _CreateDeckSheet({required this.course, required this.openDeck});
 
   @override
   ConsumerState<_CreateDeckSheet> createState() => _CreateDeckSheetState();
@@ -47,7 +57,7 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
     if (_saving || !_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final commands = ref.read(libraryCommandsProvider);
-    final router = GoRouter.of(context);
+    final router = widget.openDeck ? GoRouter.of(context) : null;
     final navigator = Navigator.of(context);
     String? deckId;
     final saved = await runSave(context, ref, () async {
@@ -61,9 +71,16 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
       setState(() => _saving = false);
       return;
     }
-    // Close the sheet, then open the new deck so cards can be added right away.
-    navigator.pop();
-    // Fire-and-forget: this sheet is closed, so nothing waits on the pop result.
+    navigator.pop(
+      Deck(
+        id: deckId!,
+        courseId: widget.course.id,
+        title: _titleController.text.trim(),
+      ),
+    );
+    if (router == null) return;
+    // Open the new deck so cards can be added right away. Fire-and-forget:
+    // this sheet is closed, so nothing waits on the push.
     unawaited(router.push<void>(RouteNames.deckPath(deckId!)));
   }
 

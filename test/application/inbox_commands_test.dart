@@ -38,7 +38,15 @@ final class _FailingDeleteDrafts implements DraftRepository {
     String id, {
     required String question,
     required String answer,
-  }) => _inner.updateText(id, question: question, answer: answer);
+    List<String> choices = const [],
+    int? correctIndex,
+  }) => _inner.updateText(
+    id,
+    question: question,
+    answer: answer,
+    choices: choices,
+    correctIndex: correctIndex,
+  );
 
   @override
   Future<void> delete(Iterable<String> ids) async =>
@@ -254,6 +262,107 @@ void main() {
         throwsA(isA<NotFound>()),
       );
     });
+
+    test('saves trimmed choices and takes the answer from the mark', () async {
+      final container = makeContainer();
+      await container.read(draftRepositoryProvider).insertAll([_draft('a')]);
+
+      await container
+          .read(inboxCommandsProvider)
+          .updateDraft(
+            id: 'a',
+            question: 'Which is a language?',
+            answer: 'ignored',
+            choices: [' HTML ', 'Python'],
+            correctIndex: 1,
+          );
+
+      final draft = (await container.read(draftsProvider.future)).single;
+      expect(draft.choices, ['HTML', 'Python']);
+      expect(draft.correctIndex, 1);
+      expect(draft.answer, 'Python');
+    });
+
+    test('bad choices throw InvalidInput and change nothing', () async {
+      final container = makeContainer();
+      await container.read(draftRepositoryProvider).insertAll([_draft('a')]);
+      final inbox = container.read(inboxCommandsProvider);
+
+      for (final (choices, index) in [
+        (['HTML'], 0),
+        (['HTML', '  '], 0),
+        (['HTML', 'Python'], null),
+        (['HTML', 'Python'], 2),
+      ]) {
+        await expectLater(
+          inbox.updateDraft(
+            id: 'a',
+            question: 'Q',
+            answer: 'A',
+            choices: choices,
+            correctIndex: index,
+          ),
+          throwsA(
+            isA<InvalidInput>().having(
+              (e) => e.userMessage,
+              'userMessage',
+              'Fill in 2 to 4 choices and mark the right one.',
+            ),
+          ),
+          reason: '$choices $index',
+        );
+      }
+      expect(
+        (await container.read(draftsProvider.future)).single,
+        _draft('a', position: 1),
+      );
+    });
+
+    test('saving without choices makes it a plain draft', () async {
+      final container = makeContainer();
+      await container.read(draftRepositoryProvider).insertAll([
+        const DraftCard(
+          id: 'm',
+          source: CardSource.pdf,
+          sourceRef: 'Page 1',
+          question: 'Which?',
+          answer: 'B',
+          choices: ['A', 'B'],
+          correctIndex: 1,
+        ),
+      ]);
+
+      await container
+          .read(inboxCommandsProvider)
+          .updateDraft(id: 'm', question: 'Which?', answer: 'B');
+
+      final draft = (await container.read(draftsProvider.future)).single;
+      expect(draft.isMultipleChoice, isFalse);
+      expect(draft.correctIndex, isNull);
+    });
+  });
+
+  test('saveSelectedTo keeps the choices on the saved card', () async {
+    final container = makeContainer(clock: FixedClock(_now));
+    final deck = await _deck(container);
+    await container.read(draftRepositoryProvider).insertAll([
+      const DraftCard(
+        id: 'm',
+        source: CardSource.pdf,
+        sourceRef: 'Page 4',
+        question: 'Which is a language?',
+        answer: 'Python',
+        choices: ['HTML', 'Python', 'CSS'],
+        correctIndex: 1,
+      ),
+    ]);
+
+    await container.read(inboxCommandsProvider).saveSelectedTo(deck);
+
+    final card = (await container.read(deckCardsProvider(deck).future)).single;
+    expect(card.choices, ['HTML', 'Python', 'CSS']);
+    expect(card.correctIndex, 1);
+    expect(card.answer, 'Python');
   });
 
   group('importDeck', () {
@@ -283,6 +392,25 @@ void main() {
         expect({for (final d in imported) d.id}, hasLength(5));
       },
     );
+
+    test('choices inside a shared question are split off again', () async {
+      final container = makeContainer();
+
+      await container.read(inboxCommandsProvider).importDeck('''
+{
+  "deckTitle": "Languages",
+  "cards": [
+    {"question": "Which is a language?\\nA. HTML\\nB. Python", "answer": "Python", "source": "pdf"},
+    {"question": "What is HTML?", "answer": "A markup language", "source": "manual"}
+  ]
+}''');
+
+      final drafts = await container.read(draftsProvider.future);
+      expect(drafts.first.question, 'Which is a language?');
+      expect(drafts.first.choices, ['HTML', 'Python']);
+      expect(drafts.first.correctIndex, 1);
+      expect(drafts.last.isMultipleChoice, isFalse);
+    });
 
     test('importing the same file twice keeps both copies', () async {
       final container = makeContainer();

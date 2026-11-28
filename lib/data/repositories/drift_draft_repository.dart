@@ -65,10 +65,17 @@ final class DriftDraftRepository implements DraftRepository {
     String id, {
     required String question,
     required String answer,
+    List<String> choices = const [],
+    int? correctIndex,
   }) => guard(() async {
     final changed =
         await (_db.update(_db.draftCards)..where((t) => t.id.equals(id))).write(
-          DraftCardsCompanion(question: Value(question), answer: Value(answer)),
+          DraftCardsCompanion(
+            question: Value(question),
+            answer: Value(answer),
+            choices: Value(choices),
+            correctIndex: Value(correctIndex),
+          ),
         );
     if (changed == 0) throw NotFound(entity: 'draft', id: id);
   });

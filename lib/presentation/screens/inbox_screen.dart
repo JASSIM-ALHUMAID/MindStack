@@ -19,8 +19,12 @@ import '../../domain/models/draft_card.dart';
 import '../../theme/app_theme.dart';
 import '../save_feedback.dart';
 import '../widgets/async_value_view.dart';
+import '../widgets/choice_list.dart';
 import '../widgets/common.dart';
 import '../widgets/content_text.dart';
+import '../widgets/create_course_sheet.dart';
+import '../widgets/create_deck_sheet.dart';
+import '../widgets/deck_chooser_sheet.dart';
 import '../widgets/edit_draft_sheet.dart';
 
 class InboxScreen extends ConsumerWidget {
@@ -288,56 +292,44 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Picks or creates the deck, then saves the ticked drafts into it. The
+  /// create sheets show their own errors and stay open for another try.
   Future<void> _chooseDeck() async {
-    final decks = ref.read(decksProvider).valueOrNull ?? const <Deck>[];
-    final deckId = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AppColors.card,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text('Choose deck', style: kSerifSection),
-            ),
-            for (final deck in decks)
-              ListTile(
-                title: ContentText(deck.title),
-                onTap: () => Navigator.pop(sheetContext, deck.id),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(sheetContext),
-                  child: const Text('Cancel'),
-                ),
-              ),
-            ),
-          ],
-        ),
+    final choice = await showDeckChooserSheet(context);
+    if (choice == null || !mounted) return;
+    final deck = switch (choice) {
+      ExistingDeck(:final deck) => deck,
+      NewDeckIn(:final course) => await showCreateDeckSheet(
+        context,
+        course,
+        openDeck: false,
       ),
-    );
-    if (deckId == null || !mounted) return;
+      NewCourse() => await _newCourseAndDeck(),
+    };
+    if (deck == null || !mounted) return;
     setState(() => _busy = true);
     final commands = ref.read(inboxCommandsProvider);
     final messenger = ScaffoldMessenger.of(context);
-    final deckTitle = decks.firstWhere((d) => d.id == deckId).title;
     int? count;
     final saved = await runSave(context, ref, () async {
-      count = await commands.saveSelectedTo(deckId);
+      count = await commands.saveSelectedTo(deck.id);
     });
     if (saved) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('$count cards saved to ${isolateDirection(deckTitle)}'),
+          content: Text(
+            '$count cards saved to ${isolateDirection(deck.title)}',
+          ),
         ),
       );
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  Future<Deck?> _newCourseAndDeck() async {
+    final course = await showCreateCourseSheet(context);
+    if (course == null || !mounted) return null;
+    return showCreateDeckSheet(context, course, openDeck: false);
   }
 
   @override
@@ -603,7 +595,14 @@ class _DraftTileState extends ConsumerState<_DraftTile> {
                   style: kSerifTitle.copyWith(fontSize: 18),
                 ),
                 const SizedBox(height: 4),
-                ContentText(draft.answer, style: kBodySmall),
+                if (draft.isMultipleChoice)
+                  ChoiceList(
+                    choices: draft.choices,
+                    correctIndex: draft.correctIndex,
+                    style: kBodySmall,
+                  )
+                else
+                  ContentText(draft.answer, style: kBodySmall),
               ],
             ),
           ),

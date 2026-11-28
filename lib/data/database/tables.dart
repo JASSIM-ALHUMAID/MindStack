@@ -73,6 +73,13 @@ class Flashcards extends Table {
       .withDefault(const Constant(0))
       .check(mastery.isBetweenValues(0, 1))();
 
+  /// Multiple-choice options; `[]` for a plain card. Added in schema v3.
+  TextColumn get choices =>
+      text().map(const ChoicesConverter()).withDefault(const Constant('[]'))();
+
+  /// Index into [choices] of the correct one. Added in schema v3.
+  IntColumn get correctIndex => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -89,6 +96,13 @@ class DraftCards extends Table {
 
   /// Sort key for the Inbox list. Added in schema v2.
   IntColumn get position => integer()();
+
+  /// Multiple-choice options; `[]` for a plain draft. Added in schema v3.
+  TextColumn get choices =>
+      text().map(const ChoicesConverter()).withDefault(const Constant('[]'))();
+
+  /// Index into [choices] of the correct one. Added in schema v3.
+  IntColumn get correctIndex => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
