@@ -29,7 +29,19 @@ final class ImageImportIdle extends ImageImportState {
 }
 
 final class ImageImportScanning extends ImageImportState {
-  const ImageImportScanning();
+  const ImageImportScanning({
+    this.image = 0,
+    this.imageCount = 0,
+    this.cancelling = false,
+  });
+
+  /// 1-based image being read, or 0 while the picker is still open
+  final int image;
+
+  final int imageCount;
+
+  /// Cancel was tapped; the current image finishes first
+  final bool cancelling;
 }
 
 final class ImageImportFailed extends ImageImportState {
@@ -64,6 +76,22 @@ final class ImageImportCancelled extends ImageImportResult {
   const ImageImportCancelled();
 }
 
+/// Cancelled after some drafts were found. Call
+/// [ImageImportNotifier.keepPartial] or [ImageImportNotifier.discardPartial]
+final class ImageImportStopped extends ImageImportResult {
+  const ImageImportStopped(
+    this.count, {
+    required this.imagesRead,
+    required this.imageCount,
+  });
+
+  /// Drafts found in the images read before the cancel
+  final int count;
+
+  final int imagesRead;
+  final int imageCount;
+}
+
 /// Nothing was imported because the pick or scan was refused
 final class ImageImportRefused extends ImageImportResult {
   const ImageImportRefused();
@@ -73,6 +101,8 @@ final class ImageImportRefused extends ImageImportResult {
 final class ImageImportNotifier extends Notifier<ImageImportState> {
   ImageImportKind? _lastKind;
   int _denials = 0;
+  bool _cancelRequested = false;
+  List<DraftCard> _pending = const [];
 
   @override
   ImageImportState build() => const ImageImportIdle();
@@ -131,18 +161,53 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
   /// Returns false when no settings page could be opened
   Future<bool> openSettings() => ref.read(appSettingsProvider).open();
 
+  /// Stops after the image being read
+  void cancel() {
+    final current = state;
+    if (current is! ImageImportScanning || current.cancelling) return;
+    // The picker is still open; there is nothing to stop yet.
+    if (current.imageCount == 0) return;
+    _cancelRequested = true;
+    state = ImageImportScanning(
+      image: current.image,
+      imageCount: current.imageCount,
+      cancelling: true,
+    );
+  }
+
+  /// Adds the drafts found before a cancel and returns how many
+  Future<int> keepPartial() async {
+    final drafts = _pending;
+    _pending = const [];
+    if (drafts.isNotEmpty) {
+      await ref.read(inboxCommandsProvider).addDrafts(drafts);
+    }
+    return drafts.length;
+  }
+
+  void discardPartial() => _pending = const [];
+
   Future<ImageImportResult> _scan(
     List<PickedImage> images, {
     required CardSource source,
   }) async {
-    state = const ImageImportScanning();
+    _cancelRequested = false;
+    _pending = const [];
+    state = ImageImportScanning(image: 1, imageCount: images.length);
     final progress = ref.read(ocrProgressProvider.notifier);
     final importer = ref.read(ocrImporterProvider);
     final drafts = <DraftCard>[];
     var skipped = 0;
+    var read = 0;
     String? lastMessage;
     try {
       for (var i = 0; i < images.length; i++) {
+        if (_cancelRequested) break;
+        state = ImageImportScanning(
+          image: i + 1,
+          imageCount: images.length,
+          cancelling: _cancelRequested,
+        );
         progress.state = (i + 1) / images.length;
         final label = source == CardSource.slide
             ? 'Screenshot ${i + 1}'
@@ -164,6 +229,17 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
             skipped++;
             lastMessage = userMessage;
         }
+        read++;
+      }
+      if (_cancelRequested && read < images.length) {
+        state = const ImageImportIdle();
+        if (drafts.isEmpty) return const ImageImportCancelled();
+        _pending = drafts;
+        return ImageImportStopped(
+          drafts.length,
+          imagesRead: read,
+          imageCount: images.length,
+        );
       }
       if (drafts.isNotEmpty) {
         await ref.read(inboxCommandsProvider).addDrafts(drafts);
@@ -173,6 +249,7 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
       state = const ImageImportFailed(kImageImportFailureMessage);
       return const ImageImportRefused();
     } finally {
+      _cancelRequested = false;
       progress.state = null;
     }
     if (drafts.isEmpty && skipped == images.length) {
