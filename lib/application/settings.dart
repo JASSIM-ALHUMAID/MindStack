@@ -14,12 +14,25 @@ class SettingsState {
   /// Daily reminder time as minutes after midnight (08:00 = 480).
   final int reminderMinutes;
 
-  const SettingsState({this.ttsEnabled = false, this.reminderMinutes = 480});
+  /// Whether the daily study reminder is on. Off until the user turns it on,
+  /// so the app never asks for notification permission unprompted.
+  final bool remindersEnabled;
 
-  SettingsState copyWith({bool? ttsEnabled, int? reminderMinutes}) {
+  const SettingsState({
+    this.ttsEnabled = false,
+    this.reminderMinutes = 480,
+    this.remindersEnabled = false,
+  });
+
+  SettingsState copyWith({
+    bool? ttsEnabled,
+    int? reminderMinutes,
+    bool? remindersEnabled,
+  }) {
     return SettingsState(
       ttsEnabled: ttsEnabled ?? this.ttsEnabled,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+      remindersEnabled: remindersEnabled ?? this.remindersEnabled,
     );
   }
 }
@@ -36,11 +49,13 @@ class SettingsNotifier extends Notifier<SettingsState> {
     _preferences = preferences;
     final tts = preferences.get('ttsEnabled');
     final reminder = preferences.get('reminderMinutes');
+    final reminders = preferences.get('remindersEnabled');
     state = SettingsState(
       ttsEnabled: tts is bool ? tts : false,
       reminderMinutes: reminder is int && reminder >= 0 && reminder < 1440
           ? reminder
           : 480,
+      remindersEnabled: reminders is bool ? reminders : false,
     );
   }
 
@@ -52,6 +67,14 @@ class SettingsNotifier extends Notifier<SettingsState> {
   Future<void> toggleTts() => _update(
     (current) => current.copyWith(ttsEnabled: !current.ttsEnabled),
     (preferences, next) => preferences.setBool('ttsEnabled', next.ttsEnabled),
+  );
+
+  /// Saves the switch only. Scheduling and permission belong to
+  /// `ReminderCommands`, which calls this.
+  Future<void> setRemindersEnabled(bool enabled) => _update(
+    (current) => current.copyWith(remindersEnabled: enabled),
+    (preferences, next) =>
+        preferences.setBool('remindersEnabled', next.remindersEnabled),
   );
 
   Future<void> setReminderMinutes(int minutes) async {
