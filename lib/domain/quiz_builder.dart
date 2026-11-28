@@ -9,9 +9,10 @@ const int kMinQuizCards = 4;
 
 /// Builds up to [count] multiple-choice questions from [cards].
 ///
-/// Each question asks one card's question. Its options are that card's
-/// answer plus three different answers from other cards, taken from the same
-/// deck first, in shuffled order. [QuizQuestion.id] is the card's id, so a
+/// Each question asks one card's question. A multiple-choice card offers its
+/// own choices in their order. Any other card offers its answer plus three
+/// different answers from other cards, taken from the same deck first, in
+/// shuffled order. [QuizQuestion.id] is the card's id, so a
 /// missed question can be traced back to its card. The explanation is the
 /// card's answer. Difficulty follows the card's mastery and sets the points:
 /// easy 1, moderate and hard 2.
@@ -30,16 +31,24 @@ List<QuizQuestion> buildQuiz(
   final questions = <QuizQuestion>[];
   for (final card in order) {
     if (questions.length == count) break;
-    final distractors = _distractors(card, cards, rng);
-    if (distractors == null) continue;
-    final options = [card.answer, ...distractors]..shuffle(rng);
+    final List<String> options;
+    final int correct;
+    if (card.correctIndex case final index? when card.isMultipleChoice) {
+      options = card.choices;
+      correct = index;
+    } else {
+      final distractors = _distractors(card, cards, rng);
+      if (distractors == null) continue;
+      options = [card.answer, ...distractors]..shuffle(rng);
+      correct = options.indexOf(card.answer);
+    }
     final difficulty = _difficulty(card.mastery);
     questions.add(
       QuizQuestion(
         id: card.id,
         prompt: card.question,
         options: options,
-        correctIndex: options.indexOf(card.answer),
+        correctIndex: correct,
         explanation: card.answer,
         points: difficulty == Difficulty.easy ? 1 : 2,
         difficulty: difficulty,
