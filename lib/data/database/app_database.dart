@@ -22,7 +22,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -31,14 +31,28 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         // v2 adds draft_cards.position. SQLite cannot add a NOT NULL column
         // without a default, so the table is rebuilt; old drafts keep their
-        // order because position is filled from rowid.
+        // order because position is filled from rowid. The rebuild uses
+        // today's columns, so the v3 columns arrive here too.
         await m.alterTable(
           TableMigration(
             draftCards,
             columnTransformer: {draftCards.position: draftCards.rowId},
-            newColumns: [draftCards.position],
+            newColumns: [
+              draftCards.position,
+              draftCards.choices,
+              draftCards.correctIndex,
+            ],
           ),
         );
+      }
+      if (from < 3) {
+        // v3 adds multiple-choice fields; existing cards stay plain cards
+        await m.addColumn(flashcards, flashcards.choices);
+        await m.addColumn(flashcards, flashcards.correctIndex);
+        if (from == 2) {
+          await m.addColumn(draftCards, draftCards.choices);
+          await m.addColumn(draftCards, draftCards.correctIndex);
+        }
       }
     },
     beforeOpen: (details) async {

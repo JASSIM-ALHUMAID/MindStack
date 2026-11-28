@@ -81,6 +81,10 @@ final class CardCommands {
   /// card. Scheduling fields, deck and source are kept. [question] and
   /// [answer] are trimmed. The read and write share one transaction.
   ///
+  /// A multiple-choice card stays one while [answer] names one of its
+  /// choices, which then becomes the correct one; any other answer makes it
+  /// a plain card.
+  ///
   /// Throws [InvalidInput] for a blank question or answer, [NotFound] if the
   /// card does not exist, and [StorageFailure] if the write fails.
   Future<Flashcard> updateCard({
@@ -96,7 +100,16 @@ final class CardCommands {
     final a = requireText(answer, field: 'answer', reason: 'Enter an answer.');
     return _ref.read(transactionRunnerProvider).run(() async {
       final cards = _ref.read(cardRepositoryProvider);
-      final updated = (await cards.byId(id)).copyWith(question: q, answer: a);
+      final current = await cards.byId(id);
+      final index = current.choices.indexWhere(
+        (c) => c.toLowerCase() == a.toLowerCase(),
+      );
+      final updated = current
+          .copyWith(question: q, answer: index < 0 ? a : current.choices[index])
+          .withChoices(
+            index < 0 ? const [] : current.choices,
+            index < 0 ? null : index,
+          );
       await cards.update(updated);
       return updated;
     });

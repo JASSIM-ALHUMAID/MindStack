@@ -1,4 +1,19 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+
+/// Stores multiple-choice options as a JSON array of strings.
+class ChoicesConverter extends TypeConverter<List<String>, String> {
+  const ChoicesConverter();
+
+  @override
+  List<String> fromSql(String fromDb) => [
+    for (final choice in jsonDecode(fromDb) as List<Object?>) choice! as String,
+  ];
+
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
 
 /// Stores a calendar day as `YYYY-MM-DD` text and reads it back as local
 /// midnight, so a date never shifts across time zones.

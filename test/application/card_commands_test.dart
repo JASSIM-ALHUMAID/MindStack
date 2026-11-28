@@ -165,6 +165,52 @@ void main() {
     expect((stored.question, stored.answer), ('q', 'a'));
   });
 
+  group('updateCard on a multiple-choice card', () {
+    Future<(ProviderContainer, CardCommands)> mcq() async {
+      final container = makeContainer();
+      final deck = await _deck(container);
+      await container
+          .read(cardRepositoryProvider)
+          .insert(
+            Flashcard(
+              id: 'm',
+              deckId: deck,
+              question: 'Which is a language?',
+              answer: 'Python',
+              choices: const ['HTML', 'Python'],
+              correctIndex: 1,
+              dueAt: _now,
+            ),
+          );
+      return (container, container.read(cardCommandsProvider));
+    }
+
+    test('an answer naming another choice moves the mark', () async {
+      final (_, commands) = await mcq();
+
+      final edited = await commands.updateCard(
+        id: 'm',
+        question: 'Which is markup?',
+        answer: 'html',
+      );
+
+      expect(edited.choices, ['HTML', 'Python']);
+      expect(edited.correctIndex, 0);
+      expect(edited.answer, 'HTML');
+    });
+
+    test('an answer outside the choices makes a plain card', () async {
+      final (container, commands) = await mcq();
+
+      await commands.updateCard(id: 'm', question: 'Q', answer: 'Java');
+
+      final stored = await container.read(cardRepositoryProvider).byId('m');
+      expect(stored.isMultipleChoice, isFalse);
+      expect(stored.correctIndex, isNull);
+      expect(stored.answer, 'Java');
+    });
+  });
+
   test('updateCard unknown id throws NotFound', () async {
     final container = makeContainer();
     await expectLater(

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/choices.dart';
 import '../domain/enums.dart';
 import '../domain/failures.dart';
 import '../domain/mindstack_file.dart';
@@ -72,26 +73,48 @@ final class InboxCommands {
     _ref.read(lastImportProvider.notifier).record(drafts);
   }
 
-  /// Throws [InvalidInput] for a blank question or answer and [NotFound] if
-  /// the draft is gone.
+  /// Saves the edited text. With [choices], the draft is multiple choice and
+  /// its answer is the choice at [correctIndex]; [answer] is ignored then.
+  ///
+  /// Throws [InvalidInput] for a blank question or answer, or choices that
+  /// are not 2 to 4 filled-in options with one marked, and [NotFound] if the
+  /// draft is gone.
   Future<void> updateDraft({
     required String id,
     required String question,
     required String answer,
+    List<String> choices = const [],
+    int? correctIndex,
   }) async {
     final q = requireText(
       question,
       field: 'question',
       reason: 'Enter a question.',
     );
-    final a = requireText(answer, field: 'answer', reason: 'Enter an answer.');
+    final trimmed = [for (final c in choices) c.trim()];
+    if (trimmed.isNotEmpty && !validChoices(trimmed, correctIndex)) {
+      throw const InvalidInput(
+        field: 'choices',
+        reason: 'Fill in 2 to 4 choices and mark the right one.',
+      );
+    }
+    final a = trimmed.isEmpty
+        ? requireText(answer, field: 'answer', reason: 'Enter an answer.')
+        : trimmed[correctIndex!];
     await _ref
         .read(draftRepositoryProvider)
-        .updateText(id, question: q, answer: a);
+        .updateText(
+          id,
+          question: q,
+          answer: a,
+          choices: trimmed,
+          correctIndex: trimmed.isEmpty ? null : correctIndex,
+        );
   }
 
   /// Adds every card of a `.mindstack` file as a ticked draft and returns the
-  /// parsed deck.
+  /// parsed deck. A file keeps multiple-choice options inside the question,
+  /// so they are split off again here.
   ///
   /// Throws [InvalidInput] with the reason the file is unreadable; no drafts
   /// are added then.
@@ -105,13 +128,24 @@ final class InboxCommands {
     final ids = _ref.read(idGeneratorProvider);
     await addDrafts([
       for (final c in deck.cards)
-        DraftCard(
-          id: ids.newId(),
-          source: CardSource.shared,
-          sourceRef: deck.deckTitle,
-          question: c.question,
-          answer: c.answer,
-        ),
+        if (splitChoices(c.question, c.answer) case final mcq?)
+          DraftCard(
+            id: ids.newId(),
+            source: CardSource.shared,
+            sourceRef: deck.deckTitle,
+            question: mcq.question,
+            answer: mcq.choices[mcq.correctIndex],
+            choices: mcq.choices,
+            correctIndex: mcq.correctIndex,
+          )
+        else
+          DraftCard(
+            id: ids.newId(),
+            source: CardSource.shared,
+            sourceRef: deck.deckTitle,
+            question: c.question,
+            answer: c.answer,
+          ),
     ]);
     return deck;
   }
@@ -140,6 +174,8 @@ final class InboxCommands {
             deckId: deckId,
             question: d.question,
             answer: d.answer,
+            choices: d.choices,
+            correctIndex: d.correctIndex,
             source: d.source,
             sourceRef: d.sourceRef,
             dueAt: now,
