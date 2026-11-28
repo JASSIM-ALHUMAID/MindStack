@@ -7,10 +7,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../application/deck_import.dart';
 import '../../application/image_import.dart';
 import '../../application/import_activity.dart';
+import '../../application/import_batch.dart';
 import '../../application/inbox.dart';
 import '../../application/library.dart';
 import '../../application/pdf_import.dart';
 import '../../application/services.dart';
+import '../../domain/enums.dart';
 import '../../domain/mindstack_file.dart';
 import '../../domain/models/deck.dart';
 import '../../domain/models/draft_card.dart';
@@ -82,6 +84,38 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
           label: 'Undo',
           onPressed: () => unawaited(
             runSaveWith(messenger, logger, () => commands.restoreDraft(draft)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Discard these": removes every draft left from the last import, with
+  /// Undo
+  Future<void> _discardBatch(List<DraftCard> batch) async {
+    setState(() => _busy = true);
+    final commands = ref.read(inboxCommandsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final logger = ref.read(loggerProvider);
+    final ok = await runSaveWith(
+      messenger,
+      logger,
+      () => commands.discardDrafts(batch),
+    );
+    if (mounted) setState(() => _busy = false);
+    if (!ok) return;
+    final n = batch.length;
+    // The "imported" toast for this batch is out of date; show Undo now
+    // rather than after it.
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('$n ${n == 1 ? 'draft' : 'drafts'} discarded'),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => unawaited(
+            runSaveWith(messenger, logger, () => commands.restoreDrafts(batch)),
           ),
         ),
       ),
@@ -319,6 +353,8 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
     final activity = ref.watch(inboxActivityProvider);
     // One import at a time: while any runs, the other sources wait.
     final importing = activity is InboxImporting;
+    final lastImport = ref.watch(lastImportProvider);
+    final batch = lastImport?.remainingIn(drafts) ?? const <DraftCard>[];
     // Watched so the decks are loaded by the time the deck chooser opens; the
     // save button stays disabled until they are.
     final decksReady = ref.watch(decksProvider).hasValue;
@@ -457,6 +493,14 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
           ],
         ),
         const SizedBox(height: 8),
+        if (lastImport != null && batch.isNotEmpty && !importing) ...[
+          _LastImport(
+            batch: lastImport,
+            count: batch.length,
+            onDiscard: _busy ? null : () => _discardBatch(batch),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (drafts.isEmpty && !importing)
           SoftCard(
             padding: const EdgeInsets.all(32),
@@ -695,6 +739,45 @@ class _ImportError extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Where the newest drafts came from, with a way to throw them all away
+class _LastImport extends StatelessWidget {
+  const _LastImport({
+    required this.batch,
+    required this.count,
+    required this.onDiscard,
+  });
+
+  final ImportBatch batch;
+
+  /// Drafts of the batch still in the Inbox
+  final int count;
+  final VoidCallback? onDiscard;
+
+  String get _from => switch (batch.source) {
+    CardSource.slide => 'screenshots',
+    CardSource.photo => 'a camera photo',
+    CardSource.pdf => 'a PDF',
+    CardSource.shared => '"${isolateDirection(batch.sourceRef)}"',
+    CardSource.manual => 'manual entry',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'LAST IMPORT · $count ${count == 1 ? 'DRAFT' : 'DRAFTS'} FROM '
+            '${_from.toUpperCase()}',
+            style: kMonoLabel,
+          ),
+        ),
+        TextButton(onPressed: onDiscard, child: const Text('Discard these')),
       ],
     );
   }

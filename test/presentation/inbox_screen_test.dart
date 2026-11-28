@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindstack/application/core_providers.dart';
+import 'package:mindstack/application/import_batch.dart';
 import 'package:mindstack/application/inbox.dart';
 import 'package:mindstack/application/ocr.dart';
 import 'package:mindstack/application/startup.dart';
@@ -474,6 +475,49 @@ void main() {
       expect(h.picker.galleryCalls, 2);
       expect(find.text('No text was found in this image.'), findsNothing);
       expect(find.text('What is osmosis?'), findsOneWidget);
+    });
+
+    testWidgets('Discard these removes the last import only, with Undo', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+          ImagesPicked([const FakePickedImage('/tmp/second.png')]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([
+            RecognizedBlock('Q: What is diffusion?\nA: Spread'),
+            RecognizedBlock('Q: What is a cell?\nA: A unit of life'),
+          ]),
+        ],
+      );
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('LAST IMPORT · 2 DRAFTS FROM SCREENSHOTS'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Discard these'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(find.text('What is diffusion?'), findsNothing);
+      expect(find.text('What is a cell?'), findsNothing);
+      expect(find.text('2 drafts discarded'), findsOneWidget);
+      expect(find.textContaining('LAST IMPORT'), findsNothing);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is diffusion?'), findsOneWidget);
+      expect(find.text('What is a cell?'), findsOneWidget);
+      expect(h.container.read(lastImportProvider)!.draftIds, hasLength(2));
     });
 
     testWidgets('a camera photo without cards offers another picture', (
