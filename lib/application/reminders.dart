@@ -104,6 +104,22 @@ final class ReminderCommands {
     }
   }
 
+  /// Taps on the reminder while the app is running
+  Stream<void> get taps => _scheduler.taps;
+
+  /// Whether this launch came from tapping the reminder; true at most once,
+  /// and false if the platform cannot tell
+  Future<bool> launchedFromReminder() async {
+    try {
+      return await _scheduler.launchedFromReminder();
+    } on Object catch (error, stack) {
+      _ref
+          .read(loggerProvider)
+          .error('Reminder launch check failed', error, stack);
+      return false;
+    }
+  }
+
   /// Opens this app's system settings page so notifications can be allowed;
   /// false when the platform refused to open it
   Future<bool> openSystemSettings() => _ref.read(appSettingsProvider).open();
