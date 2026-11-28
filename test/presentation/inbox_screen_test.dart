@@ -450,6 +450,52 @@ void main() {
       expect(find.text('What is osmosis?'), findsNothing);
     });
 
+    testWidgets('no cards found offers other images, which recover', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+          ImagesPicked([const FakePickedImage('/tmp/better.png')]),
+        ],
+        ocrResults: const [
+          RecognitionFailure(RecognitionFailureKind.noText),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      expect(find.text('Take another picture'), findsNothing);
+      await tester.tap(find.text('Choose other images'));
+      await tester.pumpAndSettle();
+
+      expect(h.picker.galleryCalls, 2);
+      expect(find.text('No text was found in this image.'), findsNothing);
+      expect(find.text('What is osmosis?'), findsOneWidget);
+    });
+
+    testWidgets('a camera photo without cards offers another picture', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+        ],
+        ocrResults: const [RecognitionFailure(RecognitionFailureKind.noText)],
+      );
+
+      await tester.tap(find.text('Take a picture'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take another picture'));
+      await tester.pumpAndSettle();
+
+      expect(h.picker.cameraCalls, 2);
+      expect(h.picker.galleryCalls, 0);
+    });
+
     testWidgets('image buttons are disabled while a scan runs', (tester) async {
       final gate = Completer<void>();
       final h = await pumpImages(

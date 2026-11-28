@@ -429,12 +429,20 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                 :final message,
                 :final canRetry,
                 :final canOpenSettings,
+                :final canPickAgain,
+                :final kind,
               )) ...[
                 const SizedBox(height: 12),
                 _ImageImportError(
                   message: message,
                   onRetry: canRetry ? _retryImages : null,
                   onOpenSettings: canOpenSettings ? _openSettings : null,
+                  onPickAgain: canPickAgain && !importing && !_busy
+                      ? () => _importImages(kind)
+                      : null,
+                  pickAgainLabel: kind == ImageImportKind.camera
+                      ? 'Take another picture'
+                      : 'Choose other images',
                 ),
               ],
             ],
@@ -566,11 +574,17 @@ class _ImageImportError extends StatelessWidget {
     required this.message,
     required this.onRetry,
     required this.onOpenSettings,
+    this.onPickAgain,
+    this.pickAgainLabel = 'Choose other images',
   });
 
   final String message;
   final VoidCallback? onRetry;
   final VoidCallback? onOpenSettings;
+
+  /// Opens the same source again after images that held no cards
+  final VoidCallback? onPickAgain;
+  final String pickAgainLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -604,6 +618,16 @@ class _ImageImportError extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: onOpenSettings,
                     child: const Text('Open settings'),
+                  ),
+                ),
+              ],
+              if (onPickAgain != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: onPickAgain,
+                    child: Text(pickAgainLabel),
                   ),
                 ),
               ],

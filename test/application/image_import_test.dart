@@ -215,6 +215,10 @@ void main() {
       expect(result, isA<ImageImportRefused>());
       final failure = container.read(imageImportProvider) as ImageImportFailed;
       expect(failure.message, 'No text was found in this image.');
+      // Different images may work, from the same source.
+      expect(failure.canPickAgain, isTrue);
+      expect(failure.kind, ImageImportKind.camera);
+      expect(failure.canRetry, isFalse);
       expect(await container.read(draftsProvider.future), isEmpty);
       expect(container.read(ocrProgressProvider), isNull);
     });

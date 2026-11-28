@@ -49,6 +49,8 @@ final class ImageImportFailed extends ImageImportState {
     this.message, {
     this.canRetry = false,
     this.canOpenSettings = false,
+    this.canPickAgain = false,
+    this.kind = ImageImportKind.gallery,
   });
 
   /// Safe to show to the user
@@ -57,6 +59,13 @@ final class ImageImportFailed extends ImageImportState {
   final bool canRetry;
 
   final bool canOpenSettings;
+
+  /// The images were picked but held no cards or could not be read; picking
+  /// different ones may work
+  final bool canPickAgain;
+
+  /// The source that failed, so "pick again" opens the same one
+  final ImageImportKind kind;
 }
 
 sealed class ImageImportResult {
@@ -246,14 +255,22 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
       }
     } on Object catch (error, stack) {
       ref.read(loggerProvider).error('Image import failed', error, stack);
-      state = const ImageImportFailed(kImageImportFailureMessage);
+      state = ImageImportFailed(
+        kImageImportFailureMessage,
+        canPickAgain: true,
+        kind: _lastKind ?? ImageImportKind.gallery,
+      );
       return const ImageImportRefused();
     } finally {
       _cancelRequested = false;
       progress.state = null;
     }
     if (drafts.isEmpty && skipped == images.length) {
-      state = ImageImportFailed(lastMessage ?? kImageImportFailureMessage);
+      state = ImageImportFailed(
+        lastMessage ?? kImageImportFailureMessage,
+        canPickAgain: true,
+        kind: _lastKind ?? ImageImportKind.gallery,
+      );
       return const ImageImportRefused();
     }
     state = const ImageImportIdle();
