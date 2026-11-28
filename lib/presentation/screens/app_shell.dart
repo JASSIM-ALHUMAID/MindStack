@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../application/quiz.dart';
 import '../../application/review.dart';
 import '../../application/tab.dart';
+import '../widgets/reminder_tap_listener.dart';
 import 'inbox_screen.dart';
 import 'library_screen.dart';
 import 'quiz_screen.dart';
@@ -35,8 +36,11 @@ class AppShell extends ConsumerWidget {
         if (!didPop) ref.read(tabIndexProvider.notifier).set(1);
       },
       child: Scaffold(
-        body: SafeArea(
-          child: IndexedStack(index: index, children: _pages),
+        // Reschedules the study reminder and opens Review when it is tapped.
+        body: ReminderTapListener(
+          child: SafeArea(
+            child: IndexedStack(index: index, children: _pages),
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,

@@ -39,6 +39,9 @@ ProviderContainer makeContainer({
       ),
       idGeneratorProvider.overrideWithValue(ids ?? SequentialIds()),
       loggerProvider.overrideWithValue(RecordingLogger()),
+      // Widget tests have no notification plugin; tests that check reminders
+      // pass their own FakeReminderScheduler in [overrides].
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
       if (recognizer != null)
         textRecognizerFactoryProvider.overrideWithValue(() => recognizer),
       ...overrides,

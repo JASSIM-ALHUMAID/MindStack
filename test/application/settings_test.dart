@@ -41,6 +41,26 @@ void main() {
 
     expect(state.ttsEnabled, isFalse);
     expect(state.reminderMinutes, 480);
+    expect(state.remindersEnabled, isFalse);
+  });
+
+  test('the reminder switch survives a new ProviderContainer', () async {
+    final first = await _openSettings();
+    await first.read(settingsProvider.notifier).setRemindersEnabled(true);
+    first.dispose();
+
+    final second = await _openSettings();
+    expect(second.read(settingsProvider).remindersEnabled, isTrue);
+    // Turning it on must not touch the other settings.
+    expect(second.read(settingsProvider).reminderMinutes, 480);
+    expect(second.read(settingsProvider).ttsEnabled, isFalse);
+  });
+
+  test('a saved reminder switch that is not a bool reads as off', () async {
+    SharedPreferences.setMockInitialValues({'remindersEnabled': 'yes'});
+    final container = await _openSettings();
+
+    expect(container.read(settingsProvider).remindersEnabled, isFalse);
   });
 
   test('ttsEnabled survives a new ProviderContainer', () async {

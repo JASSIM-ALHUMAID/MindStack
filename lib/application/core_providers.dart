@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/database/app_database.dart';
 import '../data/drift_transaction_runner.dart';
+import '../data/local_notification_reminder_scheduler.dart';
 import '../data/pdfrx_pdf_reader.dart';
 import '../data/platform_app_settings.dart';
 import '../data/platform_deck_file_picker.dart';
@@ -22,6 +23,7 @@ import '../domain/deck_file_picker.dart';
 import '../domain/image_picker.dart';
 import '../domain/pdf_document.dart';
 import '../domain/pdf_file_picker.dart';
+import '../domain/reminder_scheduler.dart';
 import '../domain/repositories.dart';
 import 'services.dart';
 
@@ -92,3 +94,8 @@ final pdfFilePickerProvider = Provider<PdfFilePicker>(
 );
 
 final pdfReaderProvider = Provider<PdfReader>((ref) => PdfrxPdfReader());
+
+/// One instance for the whole app, so taps reach a single stream
+final reminderSchedulerProvider = Provider<ReminderScheduler>(
+  (ref) => LocalNotificationReminderScheduler(),
+);

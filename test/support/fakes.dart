@@ -11,6 +11,7 @@ import 'package:mindstack/domain/deck_file_picker.dart';
 import 'package:mindstack/domain/image_picker.dart';
 import 'package:mindstack/domain/pdf_document.dart';
 import 'package:mindstack/domain/pdf_file_picker.dart';
+import 'package:mindstack/domain/reminder_scheduler.dart';
 import 'package:mindstack/domain/text_recognizer.dart';
 
 /// A [Clock] frozen at a chosen instant that tests can move forward.
@@ -191,6 +192,73 @@ final class FakeAppSettings implements AppSettings {
   @override
   Future<bool> open() async {
     opens++;
+    return result;
+  }
+}
+
+/// A [ReminderScheduler] that records calls instead of touching the platform
+final class FakeReminderScheduler implements ReminderScheduler {
+  FakeReminderScheduler({
+    this.current = ReminderPermission.granted,
+    ReminderPermission? answer,
+    this.launched = false,
+  }) : answer = answer ?? current;
+
+  /// Returned by [permission]
+  ReminderPermission current;
+
+  /// What the user answers when [requestPermission] asks; also becomes
+  /// [current]
+  ReminderPermission answer;
+
+  /// Returned once by [launchedFromReminder]
+  bool launched;
+
+  /// The scheduled time, or null when nothing is scheduled
+  int? scheduledMinutes;
+
+  int requests = 0;
+  int schedules = 0;
+  int cancels = 0;
+
+  /// Thrown by [scheduleDaily] when set
+  Object? scheduleError;
+
+  final StreamController<void> _taps = StreamController<void>.broadcast();
+
+  /// Simulates the user tapping the reminder
+  void tap() => _taps.add(null);
+
+  @override
+  Stream<void> get taps => _taps.stream;
+
+  @override
+  Future<ReminderPermission> permission() async => current;
+
+  @override
+  Future<ReminderPermission> requestPermission() async {
+    requests++;
+    return current = answer;
+  }
+
+  @override
+  Future<void> scheduleDaily(int minutesAfterMidnight) async {
+    final error = scheduleError;
+    if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
+    schedules++;
+    scheduledMinutes = minutesAfterMidnight;
+  }
+
+  @override
+  Future<void> cancel() async {
+    cancels++;
+    scheduledMinutes = null;
+  }
+
+  @override
+  Future<bool> launchedFromReminder() async {
+    final result = launched;
+    launched = false;
     return result;
   }
 }
