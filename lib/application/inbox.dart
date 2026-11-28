@@ -6,6 +6,7 @@ import '../domain/mindstack_file.dart';
 import '../domain/models/draft_card.dart';
 import '../domain/models/flashcard.dart';
 import 'core_providers.dart';
+import 'import_batch.dart';
 import 'services.dart';
 import 'validation.dart';
 
@@ -39,9 +40,12 @@ final class InboxCommands {
   /// Throws [StorageFailure] if the write fails.
   Future<void> clear() => _ref.read(draftRepositoryProvider).clear();
 
-  /// Adds [drafts] to the Inbox in one atomic batch
-  Future<void> addDrafts(List<DraftCard> drafts) =>
-      _ref.read(draftRepositoryProvider).insertAll(drafts);
+  /// Adds [drafts] to the Inbox in one atomic batch and remembers them as
+  /// the last import, so they can be discarded together
+  Future<void> addDrafts(List<DraftCard> drafts) async {
+    await _ref.read(draftRepositoryProvider).insertAll(drafts);
+    _ref.read(lastImportProvider.notifier).record(drafts);
+  }
 
   Future<void> deleteDraft(String id) =>
       _ref.read(draftRepositoryProvider).delete([id]);
@@ -50,6 +54,23 @@ final class InboxCommands {
   /// position, so it returns to the place it was deleted from.
   Future<void> restoreDraft(DraftCard draft) =>
       _ref.read(draftRepositoryProvider).insertAll([draft]);
+
+  /// Deletes [drafts] together, for "Discard these" on the last import.
+  ///
+  /// Throws [StorageFailure] if the write fails; nothing is deleted then.
+  Future<void> discardDrafts(List<DraftCard> drafts) async {
+    await _ref.read(draftRepositoryProvider).delete([
+      for (final draft in drafts) draft.id,
+    ]);
+    _ref.read(lastImportProvider.notifier).forget();
+  }
+
+  /// Undoes [discardDrafts]: the drafts return to their places and are the
+  /// last import again
+  Future<void> restoreDrafts(List<DraftCard> drafts) async {
+    await _ref.read(draftRepositoryProvider).insertAll(drafts);
+    _ref.read(lastImportProvider.notifier).record(drafts);
+  }
 
   /// Throws [InvalidInput] for a blank question or answer and [NotFound] if
   /// the draft is gone.
@@ -82,7 +103,7 @@ final class InboxCommands {
       throw InvalidInput(field: 'file', reason: e.message);
     }
     final ids = _ref.read(idGeneratorProvider);
-    await _ref.read(draftRepositoryProvider).insertAll([
+    await addDrafts([
       for (final c in deck.cards)
         DraftCard(
           id: ids.newId(),

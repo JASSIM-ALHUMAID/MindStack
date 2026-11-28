@@ -215,6 +215,10 @@ void main() {
       expect(result, isA<ImageImportRefused>());
       final failure = container.read(imageImportProvider) as ImageImportFailed;
       expect(failure.message, 'No text was found in this image.');
+      // Different images may work, from the same source.
+      expect(failure.canPickAgain, isTrue);
+      expect(failure.kind, ImageImportKind.camera);
+      expect(failure.canRetry, isFalse);
       expect(await container.read(draftsProvider.future), isEmpty);
       expect(container.read(ocrProgressProvider), isNull);
     });
@@ -281,6 +285,144 @@ void main() {
       expect(picker.galleryCalls, 1);
       gate.complete();
       await first;
+    });
+  });
+
+  group('progress and cancel', () {
+    /// Three gallery images, each giving one card, with the recogniser held
+    /// on the first image until [gate] completes.
+    (ProviderContainer, Completer<void>, FakeTextRecognizer) threeImages() {
+      final gate = Completer<void>();
+      final recognizer = FakeTextRecognizer([oneCard, oneCard, oneCard])
+        ..gate = gate;
+      final container = build(
+        picker: FakeImagePicker([
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+            const FakePickedImage('/tmp/3.png'),
+          ]),
+        ]),
+        recognizer: recognizer,
+      );
+      return (container, gate, recognizer);
+    }
+
+    test('reports which image is being read', () async {
+      final (container, gate, _) = threeImages();
+      final seen = <String>[];
+      container.listen(imageImportProvider, (_, next) {
+        if (next is ImageImportScanning && next.imageCount > 0) {
+          seen.add('${next.image}/${next.imageCount}');
+        }
+      });
+
+      final run = container
+          .read(imageImportProvider.notifier)
+          .import(ImageImportKind.gallery);
+      await Future<void>.delayed(Duration.zero);
+      gate.complete();
+      await run;
+
+      expect(seen.toSet(), {'1/3', '2/3', '3/3'});
+    });
+
+    test(
+      'cancel stops after the current image; Keep adds what was found',
+      () async {
+        final (container, gate, recognizer) = threeImages();
+        final notifier = container.read(imageImportProvider.notifier);
+
+        final run = notifier.import(ImageImportKind.gallery);
+        await Future<void>.delayed(Duration.zero);
+        notifier.cancel();
+        expect(
+          container.read(imageImportProvider),
+          isA<ImageImportScanning>().having(
+            (s) => s.cancelling,
+            'cancelling',
+            true,
+          ),
+        );
+        gate.complete();
+        final result = await run;
+
+        expect(
+          result,
+          isA<ImageImportStopped>()
+              .having((r) => r.count, 'count', 1)
+              .having((r) => r.imagesRead, 'imagesRead', 1)
+              .having((r) => r.imageCount, 'imageCount', 3),
+        );
+        expect(recognizer.paths, [
+          '/tmp/1.png',
+        ], reason: 'later images skipped');
+        expect(await container.read(draftsProvider.future), isEmpty);
+        expect(container.read(imageImportProvider), isA<ImageImportIdle>());
+
+        expect(await notifier.keepPartial(), 1);
+        expect(
+          await container.read(draftRepositoryProvider).watchAll().first,
+          hasLength(1),
+        );
+      },
+    );
+
+    test('Discard after a cancel adds nothing', () async {
+      final (container, gate, _) = threeImages();
+      final notifier = container.read(imageImportProvider.notifier);
+
+      final run = notifier.import(ImageImportKind.gallery);
+      await Future<void>.delayed(Duration.zero);
+      notifier.cancel();
+      gate.complete();
+      await run;
+      notifier.discardPartial();
+
+      expect(await notifier.keepPartial(), 0);
+      expect(await container.read(draftsProvider.future), isEmpty);
+    });
+
+    test('a cancel before any card is found is a plain cancel', () async {
+      final gate = Completer<void>();
+      final container = build(
+        picker: FakeImagePicker([
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+          ]),
+        ]),
+        recognizer: FakeTextRecognizer([noText, oneCard])..gate = gate,
+      );
+      final notifier = container.read(imageImportProvider.notifier);
+
+      final run = notifier.import(ImageImportKind.gallery);
+      await Future<void>.delayed(Duration.zero);
+      notifier.cancel();
+      gate.complete();
+
+      expect(await run, isA<ImageImportCancelled>());
+      expect(container.read(imageImportProvider), isA<ImageImportIdle>());
+    });
+
+    test('cancel while the picker is open does nothing', () async {
+      final open = Completer<void>();
+      final container = build(picker: FakeImagePicker()..gate = open);
+      final notifier = container.read(imageImportProvider.notifier);
+
+      final run = notifier.import(ImageImportKind.gallery);
+      notifier.cancel();
+      expect(
+        container.read(imageImportProvider),
+        isA<ImageImportScanning>().having(
+          (s) => s.cancelling,
+          'cancelling',
+          false,
+        ),
+      );
+      // The user closes the picker without choosing.
+      open.complete();
+      expect(await run, isA<ImageImportCancelled>());
     });
   });
 

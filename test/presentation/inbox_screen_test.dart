@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindstack/application/core_providers.dart';
+import 'package:mindstack/application/import_batch.dart';
 import 'package:mindstack/application/inbox.dart';
 import 'package:mindstack/application/ocr.dart';
 import 'package:mindstack/application/startup.dart';
@@ -450,6 +451,123 @@ void main() {
       expect(find.text('What is osmosis?'), findsNothing);
     });
 
+    testWidgets('one image without cards still imports the others', (
+      tester,
+    ) async {
+      await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/blank.png'),
+            const FakePickedImage(pickPath),
+          ]),
+        ],
+        ocrResults: const [
+          RecognitionFailure(RecognitionFailureKind.noText),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(
+        find.text('1 draft imported · 1 image had no cards'),
+        findsOneWidget,
+      );
+      expect(find.text("COULDN'T READ THIS IMAGE"), findsNothing);
+    });
+
+    testWidgets('no cards found offers other images, which recover', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+          ImagesPicked([const FakePickedImage('/tmp/better.png')]),
+        ],
+        ocrResults: const [
+          RecognitionFailure(RecognitionFailureKind.noText),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      expect(find.text('Take another picture'), findsNothing);
+      await tester.tap(find.text('Choose other images'));
+      await tester.pumpAndSettle();
+
+      expect(h.picker.galleryCalls, 2);
+      expect(find.text('No text was found in this image.'), findsNothing);
+      expect(find.text('What is osmosis?'), findsOneWidget);
+    });
+
+    testWidgets('Discard these removes the last import only, with Undo', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+          ImagesPicked([const FakePickedImage('/tmp/second.png')]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([
+            RecognizedBlock('Q: What is diffusion?\nA: Spread'),
+            RecognizedBlock('Q: What is a cell?\nA: A unit of life'),
+          ]),
+        ],
+      );
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('LAST IMPORT · 2 DRAFTS FROM SCREENSHOTS'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Discard these'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(find.text('What is diffusion?'), findsNothing);
+      expect(find.text('What is a cell?'), findsNothing);
+      expect(find.text('2 drafts discarded'), findsOneWidget);
+      expect(find.textContaining('LAST IMPORT'), findsNothing);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is diffusion?'), findsOneWidget);
+      expect(find.text('What is a cell?'), findsOneWidget);
+      expect(h.container.read(lastImportProvider)!.draftIds, hasLength(2));
+    });
+
+    testWidgets('a camera photo without cards offers another picture', (
+      tester,
+    ) async {
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([const FakePickedImage(pickPath)]),
+        ],
+        ocrResults: const [RecognitionFailure(RecognitionFailureKind.noText)],
+      );
+
+      await tester.tap(find.text('Take a picture'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take another picture'));
+      await tester.pumpAndSettle();
+
+      expect(h.picker.cameraCalls, 2);
+      expect(h.picker.galleryCalls, 0);
+    });
+
     testWidgets('image buttons are disabled while a scan runs', (tester) async {
       final gate = Completer<void>();
       final h = await pumpImages(
@@ -473,6 +591,98 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.text('What is osmosis?'), findsOneWidget);
+    });
+
+    testWidgets('a scan shows which image is read, with placeholders', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+          ]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock('Q: What is diffusion?\nA: Spread')]),
+        ],
+      );
+      h.recognizer.gate = gate;
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('READING IMAGE 1 OF 2'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('No drafts yet. Import something above.'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('READING IMAGE'), findsNothing);
+      expect(find.text('2 drafts imported'), findsOneWidget);
+    });
+
+    Future<Harness> cancelAfterFirstImage(WidgetTester tester) async {
+      final gate = Completer<void>();
+      final h = await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/1.png'),
+            const FakePickedImage('/tmp/2.png'),
+            const FakePickedImage('/tmp/3.png'),
+          ]),
+        ],
+        ocrResults: const [
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock(cardText)]),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+      h.recognizer.gate = gate;
+      await tester.tap(find.text('Screenshots'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      expect(find.text('STOPPING AFTER THIS IMAGE…'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('Cancel then Keep adds the drafts from the images read', (
+      tester,
+    ) async {
+      await cancelAfterFirstImage(tester);
+
+      expect(
+        find.text('1 draft was found in the first 1 of 3 images.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(find.text('1 draft imported'), findsOneWidget);
+    });
+
+    testWidgets('Cancel then Discard adds nothing', (tester) async {
+      await cancelAfterFirstImage(tester);
+
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsNothing);
+      expect(
+        find.text('No drafts yet. Import something above.'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -586,6 +796,49 @@ void main() {
         find.text('No drafts yet. Import something above.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a partly unreadable PDF imports the rest and says how many '
+        'pages failed', (tester) async {
+      await pumpPdf(
+        tester,
+        opens: [
+          // Page 1 is scanned and cannot be rendered; page 2 has its text.
+          FakeOpenPdf(
+            ['', 'Q: What is the powerhouse of the cell?\nA: The mitochondria'],
+            renderFailures: {1},
+          ),
+        ],
+      );
+
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is the powerhouse of the cell?'), findsOneWidget);
+      expect(
+        find.text("1 draft imported · 1 page couldn't be read"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an unexpected PDF error offers Retry, which recovers', (
+      tester,
+    ) async {
+      await pumpPdf(
+        tester,
+        opens: [StateError('disk hiccup'), FakeOpenPdf.cards(1)],
+      );
+
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text("This PDF couldn't be imported"), findsOneWidget);
+      expect(find.textContaining('disk hiccup'), findsNothing);
+
+      await tester.tap(find.text('Retry import'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("This PDF couldn't be imported"), findsNothing);
+      expect(find.text('What is 1?'), findsOneWidget);
     });
 
     testWidgets('a refused PDF offers another file but no retry', (
