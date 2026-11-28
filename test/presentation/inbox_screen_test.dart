@@ -451,6 +451,34 @@ void main() {
       expect(find.text('What is osmosis?'), findsNothing);
     });
 
+    testWidgets('one image without cards still imports the others', (
+      tester,
+    ) async {
+      await pumpImages(
+        tester,
+        pickResults: [
+          ImagesPicked([
+            const FakePickedImage('/tmp/blank.png'),
+            const FakePickedImage(pickPath),
+          ]),
+        ],
+        ocrResults: const [
+          RecognitionFailure(RecognitionFailureKind.noText),
+          RecognizedText([RecognizedBlock(cardText)]),
+        ],
+      );
+
+      await tester.tap(find.text('Screenshots'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is osmosis?'), findsOneWidget);
+      expect(
+        find.text('1 draft imported · 1 image had no cards'),
+        findsOneWidget,
+      );
+      expect(find.text("COULDN'T READ THIS IMAGE"), findsNothing);
+    });
+
     testWidgets('no cards found offers other images, which recover', (
       tester,
     ) async {
@@ -768,6 +796,49 @@ void main() {
         find.text('No drafts yet. Import something above.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a partly unreadable PDF imports the rest and says how many '
+        'pages failed', (tester) async {
+      await pumpPdf(
+        tester,
+        opens: [
+          // Page 1 is scanned and cannot be rendered; page 2 has its text.
+          FakeOpenPdf(
+            ['', 'Q: What is the powerhouse of the cell?\nA: The mitochondria'],
+            renderFailures: {1},
+          ),
+        ],
+      );
+
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('What is the powerhouse of the cell?'), findsOneWidget);
+      expect(
+        find.text("1 draft imported · 1 page couldn't be read"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an unexpected PDF error offers Retry, which recovers', (
+      tester,
+    ) async {
+      await pumpPdf(
+        tester,
+        opens: [StateError('disk hiccup'), FakeOpenPdf.cards(1)],
+      );
+
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text("This PDF couldn't be imported"), findsOneWidget);
+      expect(find.textContaining('disk hiccup'), findsNothing);
+
+      await tester.tap(find.text('Retry import'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("This PDF couldn't be imported"), findsNothing);
+      expect(find.text('What is 1?'), findsOneWidget);
     });
 
     testWidgets('a refused PDF offers another file but no retry', (
