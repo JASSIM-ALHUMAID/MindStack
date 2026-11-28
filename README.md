@@ -36,6 +36,8 @@ To try the PDF import, push the sample lecture PDF and tap PDF in the Inbox. Eac
 adb push test/fixtures/pdf/mindstack-ocr-sample.pdf /sdcard/Download/
 ```
 
+To try the study reminder: open Review, tap the bell, turn the reminder on and allow notifications, then set the time two or three minutes ahead. Close the app; the notification arrives at about that time (inexact, so allow a few minutes) and tapping it opens Review. Turning the reminder off cancels it. To see the blocked state, turn notifications off for MindStack in system settings and open the sheet again.
+
 ## Implemented Phase 3 features
 
 - **Navigation:** bottom bar with Inbox, Library, Review, Quiz and Stats. The app opens on Library. Deck Editor is pushed with go_router (`/deck/:deckId`); Android back from another tab returns to Library.
@@ -43,7 +45,8 @@ adb push test/fixtures/pdf/mindstack-ocr-sample.pdf /sdcard/Download/
 - **Deck Editor (F4):** card list, Add Card and Edit Card sheets with validation (editing keeps the card's schedule), delete a card with a confirmation and Undo, Study (reviews this deck), merge into another deck, and Share deck. Sharing writes a scheduling-free `.mindstack` file and opens the platform share sheet.
 - **Inbox (F2, shared decks):** Import a shared deck turns a `.mindstack` file into drafts, with loading and error states (Retry, Choose another file). Drafts can be edited, ticked, swiped to delete (with Undo) and saved to a deck. Screenshots, photos and PDF (OCR) import are deferred to Phase 4.
 - **Review (F5):** refreshed due-card queue, deck filtering, saved ratings and review logs, session summaries showing count, time, pace and next due date, plus optional read-aloud for the question and revealed answer.
-- **Settings:** TTS toggle and reminder time are saved with shared_preferences and restored at startup. Review can read the question and revealed answer aloud when TTS is enabled.
+- **Settings:** TTS toggle, reminder switch and reminder time are saved with shared_preferences and restored at startup. Review can read the question and revealed answer aloud when TTS is enabled.
+- **Study reminder:** the bell next to TTS in the Review header opens the reminder sheet. Turning it on asks for notification permission (Android 13+) and schedules a daily local notification at the chosen time; tapping it opens Review with the due cards. If permission is refused or later turned off, the sheet says so and offers Open settings. The reminder is rescheduled on every start and after a reboot. It is set on the phone, so nothing is sent anywhere.
 - **Quiz (F6):** up to five multiple-choice questions built from your stored cards (the right answer plus three answers from other cards, same deck first). A wrong answer is logged as "Again" for that card, so it is due in the next review. Results show score, accuracy, seconds per question and the missed cards; Review weak cards studies exactly those. With fewer than 4 cards the Quiz tab explains that more cards are needed. The quiz is rebuilt when the tab opens unless one is in progress.
 - **Stats (F7):** study streak from review logs (current and best streak, plus a 28-day grid), mastery by deck weighted by card count, an exam quota planner using the course exam date with messages for invalid totals or past dates, and the 3 weakest reviewed cards with Drill now (starts Review with exactly those cards). Empty states when nothing has been reviewed yet.
 
@@ -56,7 +59,7 @@ All data is local. Courses, decks, cards, Inbox drafts, and review logs are stor
 - Stats shows an empty state when there is no review history yet.
 - The native share sheet is platform-owned and should be verified on Android; exported `.mindstack` content is covered by parser/encoder tests.
 - OCR reads Latin script only.
-- Reminder notifications are not implemented yet; TTS speech is implemented and opt-in during Review.
+- The study reminder uses inexact Android alarms, so it can arrive a few minutes late while the phone saves battery. Some phone makers stop background alarms for apps that are not exempt from battery optimisation.
 - PDF import reads up to 100 pages and 50 MB. Password-protected PDFs are refused. Pages with their own text are read directly; scanned pages go through OCR, one page at a time.
 
 ## Phase 3 workflow
@@ -80,18 +83,18 @@ lib/
   route_names.dart             route paths
   theme/app_theme.dart         Material 3 theme, colors and fonts from Figma
   core/                        clock, ids, logger, dates (no app imports)
-  domain/                      enums, failures, scheduler, quiz builder, streak, .mindstack file format, repository and file picker interfaces
+  domain/                      enums, failures, scheduler, quiz builder, streak, .mindstack file format, repository, file picker and reminder scheduler interfaces
     models/                    Course, Deck, DeckStats, Flashcard, DraftCard, ReviewLog, ReviewResult, QuizQuestion
   data/                        drift implementation of the domain interfaces
     database/                  AppDatabase, tables, converters, generated app_database.g.dart
     repositories/              drift library, card, draft and review log repositories
     drift_transaction_runner.dart, failure_mapping.dart, mappers.dart
-    platform_deck_file_picker.dart
+    platform_deck_file_picker.dart, local_notification_reminder_scheduler.dart
     seed.dart, sample_data.dart
-  application/                 Riverpod providers, command classes, startup, stats, review, quiz and deck import notifiers
+  application/                 Riverpod providers, command classes (including reminders), startup, stats, review, quiz and deck import notifiers
   presentation/                format.dart, save_feedback.dart
     screens/                   app_shell, library, deck_editor, inbox, review, quiz, stats
-    widgets/                   app_gate, async_value_view, common, create_course_sheet, create_deck_sheet, add_card_sheet (shared CardForm), edit_card_sheet, edit_draft_sheet, confirm_delete_dialog
+    widgets/                   app_gate, async_value_view, common, create_course_sheet, create_deck_sheet, add_card_sheet (shared CardForm), edit_card_sheet, edit_draft_sheet, confirm_delete_dialog, reminder_sheet, reminder_tap_listener
 assets/fonts/                  Newsreader, Inter, JetBrains Mono + licenses
 test/
   domain/ data/                unit tests, and repository tests on an in-memory database
@@ -124,13 +127,16 @@ android/ ios/ web/ ...         platform folders generated by flutter create
 | image_picker         | Picks gallery screenshots and camera photos for OCR          | BSD-3-Clause | In use       |
 | url_launcher         | Opens the app's settings page after a permission refusal     | BSD-3-Clause | In use       |
 | pdfrx                | Reads lecture PDFs: page text, and page images for OCR       | MIT          | In use       |
+| flutter_local_notifications | Schedules the daily study reminder on the device      | BSD-3-Clause | In use       |
+| timezone             | Keeps the reminder at the same local time across time zones and daylight saving | BSD-2-Clause | In use |
+| flutter_timezone     | Reads the phone's time zone name for the reminder            | Apache-2.0   | In use       |
 | flutter_lints        | Lint rules                                                   | BSD-3-Clause | In use (dev) |
 | drift_dev            | Generates the drift database code                            | MIT          | In use (dev) |
 | build_runner         | Runs the code generators                                     | BSD-3-Clause | In use (dev) |
 
 The generated drift code (`lib/data/database/app_database.g.dart`) is committed, so a fresh checkout runs after `flutter pub get` with no build step. After changing a table, run `dart run build_runner build --delete-conflicting-outputs` and commit the result.
 
-Planned for Phase 4: flutter_local_notifications for study reminders. It will be recorded here with its purpose and license when it is added.
+flutter_local_notifications needs core library desugaring and `compileSdk` 37 in `android/app/build.gradle.kts`; Gradle installs Android platform 37 on the first build if it is missing. The target and minimum SDK are unchanged.
 
 OCR uses Google ML Kit on the device and reads Latin script only, so English notes and slides work but Arabic text is not recognised. Android is the verified OCR target; on iOS, ML Kit's Latin OCR resources bundle must be added to the Runner target before OCR works.
 
