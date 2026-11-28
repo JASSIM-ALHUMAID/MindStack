@@ -6,10 +6,15 @@ plugins {
 
 android {
     namespace = "com.example.mindstack"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 compiles against API 37; the app still
+    // targets flutter.targetSdkVersion and runs from flutter.minSdkVersion.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Required by flutter_local_notifications for scheduled notifications
+        // on older Android versions.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +51,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
