@@ -149,6 +149,8 @@ final class PdfImporter {
           sourceRef: unit.label,
           question: segment.question,
           answer: segment.answer,
+          choices: segment.choices,
+          correctIndex: segment.correctIndex,
         ),
   ];
 

@@ -50,8 +50,10 @@ void main() {
           answer: 'Sensory\nWorking',
         ),
         CardSegment(
-          question: 'Which is a language?\nA. HTML\nB. Python',
-          answer: 'B. Python',
+          question: 'Which is a language?',
+          answer: 'Python',
+          choices: ['HTML', 'Python'],
+          correctIndex: 1,
         ),
       ]);
     });
@@ -147,8 +149,10 @@ void main() {
         for (var page = 1; page <= 4; page++) ...[
           CardSegment(question: 'Is X$page true?', answer: 'True'),
           CardSegment(
-            question: 'Which one $page?\nA. Yes\nB. No',
-            answer: 'A. Yes',
+            question: 'Which one $page?',
+            answer: 'Yes',
+            choices: const ['Yes', 'No'],
+            correctIndex: 0,
           ),
         ],
       ]);
