@@ -43,7 +43,7 @@ To try the study reminder: open Review, tap the bell, turn the reminder on and a
 - **Navigation:** bottom bar with Inbox, Library, Review, Quiz and Stats. The app opens on Library. Deck Editor is pushed with go_router (`/deck/:deckId`); Android back from another tab returns to Library.
 - **Library (F3):** courses with days to exam, decks with card count and mastery. + Course opens the Create Course sheet (title and exam date, with validation). + Deck on a course opens the Create Deck sheet and then the new deck.
 - **Deck Editor (F4):** card list, Add Card and Edit Card sheets with validation (editing keeps the card's schedule), delete a card with a confirmation and Undo, Study (reviews this deck), merge into another deck, and Share deck. Sharing writes a scheduling-free `.mindstack` file and opens the platform share sheet.
-- **Inbox (F2, shared decks):** Import a shared deck turns a `.mindstack` file into drafts, with loading and error states (Retry, Choose another file). Drafts can be edited, ticked, swiped to delete (with Undo) and saved to a deck. Screenshots, photos and PDF (OCR) import are deferred to Phase 4.
+- **Inbox (F1, F2):** Screenshots, Take a picture and PDF read text on the device (OCR) and turn it into draft cards; Import a shared deck does the same for a `.mindstack` file. One import runs at a time, with a single progress row (reading image or page N of M), placeholder drafts, and Cancel for images and PDFs, which then asks Keep or Discard for the drafts found so far. Errors show a plain message with Retry, Choose another file, Choose other images or Take another picture as fits, and Open settings after a refused permission. A partial failure still imports the rest and says how many images or pages had no cards. The newest import can be thrown away at once with Discard these (with Undo). Drafts can be edited, ticked, swiped to delete (with Undo) and saved to a deck.
 - **Review (F5):** refreshed due-card queue, deck filtering, saved ratings and review logs, session summaries showing count, time, pace and next due date, plus optional read-aloud for the question and revealed answer.
 - **Settings:** TTS toggle, reminder switch and reminder time are saved with shared_preferences and restored at startup. Review can read the question and revealed answer aloud when TTS is enabled.
 - **Study reminder:** the bell next to TTS in the Review header opens the reminder sheet. Turning it on asks for notification permission (Android 13+) and schedules a daily local notification at the chosen time; tapping it opens Review with the due cards. If permission is refused or later turned off, the sheet says so and offers Open settings. The reminder is rescheduled on every start and after a reboot. It is set on the phone, so nothing is sent anywhere.
@@ -60,6 +60,7 @@ All data is local. Courses, decks, cards, Inbox drafts, and review logs are stor
 - The native share sheet is platform-owned and should be verified on Android; exported `.mindstack` content is covered by parser/encoder tests.
 - OCR reads Latin script only.
 - The study reminder uses inexact Android alarms, so it can arrive a few minutes late while the phone saves battery. Some phone makers stop background alarms for apps that are not exempt from battery optimisation.
+- Discard these covers only the most recent import, and the app forgets which drafts that was when it restarts.
 - PDF import reads up to 100 pages and 50 MB. Password-protected PDFs are refused. Pages with their own text are read directly; scanned pages go through OCR, one page at a time.
 
 ## Phase 3 workflow
@@ -91,7 +92,7 @@ lib/
     drift_transaction_runner.dart, failure_mapping.dart, mappers.dart
     platform_deck_file_picker.dart, local_notification_reminder_scheduler.dart
     seed.dart, sample_data.dart
-  application/                 Riverpod providers, command classes (including reminders), startup, stats, review, quiz and deck import notifiers
+  application/                 Riverpod providers, command classes (including reminders), startup, stats, review, quiz, deck, image and PDF import notifiers, and the import activity and last-import batch the Inbox reads
   presentation/                format.dart, save_feedback.dart
     screens/                   app_shell, library, deck_editor, inbox, review, quiz, stats
     widgets/                   app_gate, async_value_view, common, create_course_sheet, create_deck_sheet, add_card_sheet (shared CardForm), edit_card_sheet, edit_draft_sheet, confirm_delete_dialog, reminder_sheet, reminder_tap_listener
