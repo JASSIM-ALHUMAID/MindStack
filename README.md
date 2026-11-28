@@ -54,6 +54,26 @@ To try the study reminder: open Review, tap the bell, turn the reminder on and a
 
 All data is local. Courses, decks, cards, Inbox drafts, and review logs are stored in a local SQLite database (Drift). The sample data in `lib/data/sample_data.dart` is seeded on the first launch only. Library, Deck Editor, Inbox, and Stats read live database queries, so they update as soon as a write completes. Review takes a fresh queue snapshot when a session starts and reads each current card live; it does not reorder the queue during a session.
 
+## State management
+
+flutter_riverpod is the only state-management package. The database is the single source of truth:
+
+- **Reads:** screens watch `StreamProvider`s over live Drift queries (`coursesProvider`, `decksProvider`, `deckStatsProvider`, `deckCardsProvider`, `allCardsProvider`, `draftsProvider`, `reviewLogsProvider`). Stats values (`streakProvider`, `weakestCardsProvider`, `masteryByDeckProvider`) and the Inbox progress (`inboxActivityProvider`) are derived from those, never stored.
+- **Writes:** go through command classes (`LibraryCommands`, `CardCommands`, `InboxCommands`, `ReminderCommands`); multi-step writes run in one transaction. No screen keeps its own copy of database rows, so a write shows up everywhere that reads it, whichever command made it.
+- **Sessions:** Review keeps only the ids of the cards in the current session and reads each card live; Quiz builds its questions when it starts and is rebuilt when its tab opens with no quiz in progress. Both are deliberate snapshots so a session does not reshuffle while you use it.
+- **Local UI state:** card flip, form text and the Stats planner inputs use `setState`/`Form`; settings use shared_preferences behind `settingsProvider`.
+
+**Shared-state demo (one action, every screen):** import drafts in the Inbox (for example Take a picture of a slide), tap **Save selected** and choose a deck. Without any refresh:
+
+1. Inbox: the drafts leave and the "last import" line disappears.
+2. Library: the deck's card count and mastery bar update.
+3. Deck Editor: the new cards are listed.
+4. Review: opening the tab queues the new cards as due.
+5. Quiz: with 4 or more cards, opening the tab builds a quiz from them.
+6. Stats: the deck's mastery bar counts them; after rating one in Review, the streak shows 1 day and the card appears under Weakest cards.
+
+This chain is locked by [test/application/shared_state_test.dart](test/application/shared_state_test.dart) (provider level, including a write that bypasses the commands) and [test/presentation/shared_state_flow_test.dart](test/presentation/shared_state_flow_test.dart) (through every tab). If any screen stopped following the database, these tests fail.
+
 ## Known issues
 
 - Stats shows an empty state when there is no review history yet.
@@ -99,7 +119,7 @@ lib/
 assets/fonts/                  Newsreader, Inter, JetBrains Mono + licenses
 test/
   domain/ data/                unit tests, and repository tests on an in-memory database
-  application/                 command, review, quiz, stats, settings and startup tests
+  application/                 command, review, quiz, stats, settings, startup and shared-state tests
   presentation/                widget tests
   support/                     shared test fakes, container and database helpers
   fixtures/mindstack/          sample .mindstack files
