@@ -104,9 +104,10 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpReview(tester);
 
-      final front = tester.getSemantics(find.text('What is DNA?'));
-      expect(front.hint, 'Shows the answer');
-      expect(front.hasFlag(SemanticsFlag.isButton), isTrue);
+      expect(
+        tester.getSemantics(find.text('What is DNA?')),
+        isSemantics(isButton: true, hint: 'Shows the answer'),
+      );
 
       await tester.tap(find.text('What is DNA?'));
       await tester.pumpAndSettle();
