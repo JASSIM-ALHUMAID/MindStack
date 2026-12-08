@@ -92,9 +92,9 @@ jobs:
             "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk
             ! "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk | grep -q 'android.permission.INTERNET'
             adb install -r build/app/outputs/flutter-apk/app-release.apk
-            adb shell am start -W -n com.group03.mindstack/.MainActivity
+            adb shell am start -W -n com.example.mindstack/.MainActivity
             sleep 10
-            adb shell pidof com.group03.mindstack
+            adb shell pidof com.example.mindstack
             adb logcat -d -b crash
 
       - name: Upload the release APK

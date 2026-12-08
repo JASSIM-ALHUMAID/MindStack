@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../domain/app_settings.dart';
 
 // Keep in sync with applicationId in android/app/build.gradle.kts
-const String _androidPackage = 'com.group03.mindstack';
+const String _androidPackage = 'com.example.mindstack';
 
 /// [AppSettings] backed by platform URIs, without a permission plugin
 final class PlatformAppSettings implements AppSettings {

@@ -20,7 +20,7 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKey = keystorePropertiesFile.exists()
 
 android {
-    namespace = "com.group03.mindstack"
+    namespace = "com.example.mindstack"
     // flutter_local_notifications 23 compiles against API 37; the app still
     // targets flutter.targetSdkVersion and runs from minSdk below.
     compileSdk = 37
@@ -35,7 +35,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.group03.mindstack"
+        applicationId = "com.example.mindstack"
         // Android 7.0. ML Kit text recognition needs API 21; 24 is Flutter's
         // own default (flutter.minSdkVersion), fixed here so a Flutter
         // upgrade cannot change which phones can install the app.
@@ -68,11 +68,13 @@ android {
                 )
                 signingConfigs.getByName("debug")
             }
-            // R8 shrinks and obfuscates the code and removes unused
-            // resources; proguard-rules.pro keeps what ML Kit, drift and the
-            // notifications plugin load by name.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 stays off. With shrinking on, ML Kit's recogniser registrars
+            // were removed and image OCR failed on the release APK (see the
+            // Phase 4 report, sections 5 and 7). proguard-rules.pro holds the
+            // rules needed if shrinking is turned on again; test OCR on a
+            // release build before doing so.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -4,15 +4,17 @@
 
 | Setting | Value | Where |
 |---|---|---|
-| Application id | `com.group03.mindstack` | `android/app/build.gradle.kts` (also `lib/data/platform_app_settings.dart`, which opens this app's settings page) |
+| Application id | `com.example.mindstack`, kept on purpose: changing it would orphan the database on phones that already have the app (report, limitation L7) | `android/app/build.gradle.kts` (also `lib/data/platform_app_settings.dart`, which opens this app's settings page) |
 | Name on the home screen | MindStack | `android:label` in `AndroidManifest.xml` |
 | Icon | A stack of three study cards on the app's brown; adaptive icon with a themed (monochrome) version for Android 13, and PNGs for Android 7.x | `res/mipmap-anydpi-v26`, `res/drawable/ic_launcher_*.xml`, `res/mipmap-*/ic_launcher.png` |
 | Notification icon | White two-card silhouette, as Android requires for the status bar | `res/drawable/ic_stat_reminder.xml` |
 | `minSdk` | 24 (Android 7.0). ML Kit text recognition needs 21; 24 is Flutter's own default, fixed so an upgrade cannot change it | `build.gradle.kts` |
 | Version | From `pubspec.yaml` (`version: 0.1.0+1` → name 0.1.0, code 1) | `pubspec.yaml` |
-| Shrinking | R8 on, with resource shrinking | `build.gradle.kts`, `android/app/proguard-rules.pro`, `res/raw/keep.xml` |
+| Shrinking | **R8 off.** With shrinking on, ML Kit's recogniser registrars were removed and image OCR failed on the release APK; the APK is larger (about 116 MB) but OCR works | `build.gradle.kts` |
 
-### R8 rules
+### R8 rules (for when shrinking is turned on again)
+
+Shrinking is off (see above). `android/app/proguard-rules.pro` and `res/raw/keep.xml` hold the rules worked out so far; before turning it on, check screenshot OCR on a release build, because these rules have not yet been shown to fix the registrar problem.
 
 - **ML Kit:** the plugin is compiled against the Chinese, Devanagari, Japanese and Korean models but MindStack bundles only Latin, so R8 is told not to expect them (`-dontwarn`). Without this the release build stops with "Missing class …chinese…".
 - **Notifications:** scheduled reminders are stored with Gson, which needs generic type information; the rules keep it. `res/raw/keep.xml` keeps the reminder icon, which the plugin looks up by name.
@@ -61,7 +63,7 @@ On a phone (USB debugging on):
 ```bash
 flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
-adb shell monkey -p com.group03.mindstack 1
+adb shell monkey -p com.example.mindstack 1
 ```
 
 | Device | Android | Installs | Starts | Checked by | Date |

@@ -1,4 +1,4 @@
-package com.group03.mindstack
+package com.example.mindstack
 
 import io.flutter.embedding.android.FlutterActivity
 
