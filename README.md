@@ -76,7 +76,7 @@ This chain is locked by [test/application/shared_state_test.dart](test/applicati
 
 ## Failure handling
 
-Every essential flow fails with a plain message and, where it can help, a Retry; the raw error only goes to the log. Errors no flow catches are logged by a global handler, which shows "Something went wrong. Please try again." instead of crashing, and a widget that fails to build is replaced by a short message. A full disk is named so the user knows to free space. The app works fully offline: the release build has no internet permission. Each failure, what the user sees and the test that covers it are listed in the [failure matrix](docs/phase4/failure-matrix.md).
+Every essential flow fails with a plain message and, where it can help, a Retry; the raw error only goes to the log. Errors no flow catches are logged by a global handler, which shows "Something went wrong. Please try again." instead of crashing, and a widget that fails to build is replaced by a short message. A full disk is named so the user knows to free space. The app's code makes no network calls, and its own manifest asks for no internet permission (the built APK still lists it, merged in from ML Kit's libraries). Each failure, what the user sees and the test that covers it are listed in the [failure matrix](docs/phase4/failure-matrix.md).
 
 ## Responsive layout and accessibility
 

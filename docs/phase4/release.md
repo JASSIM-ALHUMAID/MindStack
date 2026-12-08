@@ -30,7 +30,7 @@ The app asks only for what it uses:
 | `POST_NOTIFICATIONS` | The daily study reminder (asked only when the user turns it on) |
 | `RECEIVE_BOOT_COMPLETED` | Re-schedule the reminder after the phone restarts |
 
-There is no `INTERNET` permission in the release manifest (the debug and profile ones add it for hot reload only); `test/offline_test.dart` fails if it is added.
+The app's own manifest has no `INTERNET` permission (the debug and profile ones add it for hot reload only), and `test/offline_test.dart` fails if it is added. The built APK still lists `INTERNET`, `ACCESS_NETWORK_STATE` and `VIBRATE`: Android merges them in from the plugins' libraries (ML Kit's Google Play services dependencies and the notifications plugin). MindStack's code makes no network calls. They were not removed with `tools:node="remove"`, because that changes ML Kit's behaviour and OCR was tested on a phone as it is. CI prints the APK's permissions on every run.
 
 ## Signing
 
@@ -56,7 +56,7 @@ Without `android/key.properties`, the release build is signed with the debug key
 
 ## Checking that it installs and starts
 
-CI (`.github/workflows/ci.yml`, job "Main flow on an Android emulator") builds the release APK, installs it on an Android 14 emulator, launches it and checks the app is still running a few seconds later. The APK is uploaded as the `release-apk` artifact.
+CI (`.github/workflows/ci.yml`, job "Main flow on an Android emulator") builds the release APK, prints its permissions, installs it on an Android 14 emulator, launches it and checks the app is still running a few seconds later. The APK is uploaded as the `release-apk` artifact.
 
 On a phone (USB debugging on):
 

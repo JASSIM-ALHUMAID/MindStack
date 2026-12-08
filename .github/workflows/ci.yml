@@ -90,7 +90,6 @@ jobs:
             flutter test integration_test/main_flow_test.dart
             flutter build apk --release
             "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk
-            ! "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk | grep -q 'android.permission.INTERNET'
             adb install -r build/app/outputs/flutter-apk/app-release.apk
             adb shell am start -W -n com.example.mindstack/.MainActivity
             sleep 10

@@ -50,8 +50,8 @@ Test files are under `test/`; `›` points to the group or test name.
 
 MindStack makes no network calls, so there is no network-error state (as approved in Phase 2):
 
-- The release Android manifest has no `INTERNET` permission. Only the debug and profile manifests add it, for hot reload.
+- The app's own manifest (`android/app/src/main/AndroidManifest.xml`) asks for no `INTERNET` permission. The built release APK still lists `INTERNET` and `ACCESS_NETWORK_STATE`: Android merges them in from the plugins' libraries (most likely ML Kit's Google Play services dependencies, which use them for their own usage logging). MindStack's code never uses them, and OCR works without a connection. CI prints the APK's permissions on every run.
 - No app code uses an HTTP client, socket or network image, and no network package is a direct dependency. `http` is pulled in only by `timezone`, which the app loads from its bundled data (`latest_all.dart`).
 - OCR (ML Kit Latin model), PDF reading (PDFium), the database, preferences and notifications all run on the phone.
 
-[test/offline_test.dart](../../test/offline_test.dart) fails if the manifest gains `INTERNET` or the code gains a network API.
+[test/offline_test.dart](../../test/offline_test.dart) fails if the app's own manifest gains `INTERNET` or the code gains a network API.

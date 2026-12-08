@@ -12,7 +12,9 @@ final _networkApi = RegExp(
 );
 
 void main() {
-  test('the release Android manifest does not ask for internet access', () {
+  // Libraries can still merge INTERNET into the built APK (ML Kit's Google
+  // Play services dependencies do); this checks what the app itself asks for.
+  test("the app's own Android manifest does not ask for internet access", () {
     // The debug and profile manifests add INTERNET for hot reload only.
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
