@@ -85,7 +85,8 @@ Future<void> openSampleDeck(WidgetTester tester, GoRouter router) async {
     findsNothing,
     reason: 'Library failed to load',
   );
-  final deck = find.text('Flutter Widgets', skipOffstage: false);
+  // Only the visible tab: Stats, kept offstage, labels its chart by deck.
+  final deck = find.text('Flutter Widgets');
   expect(deck, findsOneWidget, reason: 'the sample deck is not in Library');
   await tester.ensureVisible(deck);
   await tester.pumpAndSettle();
@@ -137,6 +138,7 @@ Future<void> visitEveryScreen(WidgetTester tester, GoRouter router) async {
   final reveal = find.text('TAP TO REVEAL ANSWER');
   if (reveal.evaluate().isNotEmpty) {
     await tester.ensureVisible(reveal);
+    await tester.pumpAndSettle();
     await tester.tap(reveal);
     await _settle(tester);
     expect(find.text('RATE RECALL ACCURACY'), findsOneWidget);
@@ -220,6 +222,7 @@ void main() {
         await openTab(tester, 'REVIEW');
         if (reveal.evaluate().isNotEmpty) {
           await tester.ensureVisible(reveal);
+          await tester.pumpAndSettle();
           await tester.tap(reveal);
           await _settle(tester);
           await check('Review ratings');

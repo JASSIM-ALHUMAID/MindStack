@@ -127,24 +127,34 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = course.daysToExam(now);
+    final title = ContentText(
+      course.title,
+      style: kSerifTitle.copyWith(fontSize: 20),
+    );
+    final pill = PillLabel('$days days to exam');
+    // At large text the pill alone is wider than a small phone's card, so it
+    // goes under the title instead of beside it.
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(1) >=
+        ScreenHeader.stackAtTextScale;
     return SoftCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: ContentText(
-                  course.title,
-                  style: kSerifTitle.copyWith(fontSize: 20),
-                ),
-              ),
-              const SizedBox(width: 8),
-              PillLabel('$days days to exam'),
-            ],
-          ),
+          if (stacked) ...[
+            title,
+            const SizedBox(height: 6),
+            pill,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 8),
+                pill,
+              ],
+            ),
           const SizedBox(height: 4),
           Text(
             '${decks.length} ${decks.length == 1 ? 'DECK' : 'DECKS'}',

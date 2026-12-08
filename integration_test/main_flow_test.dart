@@ -82,8 +82,16 @@ Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps [finder] after scrolling it into view.
+/// Taps [finder] after scrolling it into view. A SnackBar from the previous
+/// step (for example "1 draft imported") can cover a button at the bottom,
+/// so open SnackBars are dismissed first, as a user would wait them out.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  for (final messenger in tester.stateList<ScaffoldMessengerState>(
+    find.byType(ScaffoldMessenger),
+  )) {
+    messenger.removeCurrentSnackBar();
+  }
+  await tester.pumpAndSettle();
   await bringIntoView(tester, finder);
   await tester.tap(finder);
   await settle(tester);
