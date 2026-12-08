@@ -459,32 +459,47 @@ class _CardTileState extends ConsumerState<_CardTile> {
             style: const TextStyle(color: AppColors.ink),
           ),
           const Divider(height: 20),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'MASTERY: ${(card.mastery * 100).round()}%',
+                    style: kMonoLabel,
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(
-                'MASTERY: ${(card.mastery * 100).round()}%',
-                style: kMonoLabel,
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: _deleting
-                    ? null
-                    : () => unawaited(showEditCardSheet(context, card)),
-                child: const Text('Edit'),
-              ),
-              TextButton(
-                onPressed: _deleting ? null : _delete,
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                child: const Text('Delete'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: _deleting
+                        ? null
+                        : () => unawaited(showEditCardSheet(context, card)),
+                    child: const Text('Edit'),
+                  ),
+                  TextButton(
+                    onPressed: _deleting ? null : _delete,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                    ),
+                    child: const Text('Delete'),
+                  ),
+                ],
               ),
             ],
           ),

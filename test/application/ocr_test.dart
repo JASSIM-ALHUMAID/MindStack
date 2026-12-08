@@ -60,13 +60,14 @@ void main() {
 
   test('returns each recogniser failure as a typed failure', () async {
     for (final kind in RecognitionFailureKind.values) {
-      final result = await buildImporter(
-        recognizer: FakeTextRecognizer([RecognitionFailure(kind)]),
-      ).scan(
-        imagePath: '/tmp/photo.png',
-        source: CardSource.photo,
-        sourceRef: 'Photo',
-      );
+      final result =
+          await buildImporter(
+            recognizer: FakeTextRecognizer([RecognitionFailure(kind)]),
+          ).scan(
+            imagePath: '/tmp/photo.png',
+            source: CardSource.photo,
+            sourceRef: 'Photo',
+          );
 
       expect(
         result,
@@ -83,14 +84,15 @@ void main() {
 
   test('maps an unexpected throw to engineUnavailable and logs it', () async {
     final logger = RecordingLogger();
-    final result = await buildImporter(
-      recognizer: FakeTextRecognizer()..queueError(StateError('boom')),
-      logger: logger,
-    ).scan(
-      imagePath: '/tmp/photo.png',
-      source: CardSource.photo,
-      sourceRef: 'Photo',
-    );
+    final result =
+        await buildImporter(
+          recognizer: FakeTextRecognizer()..queueError(StateError('boom')),
+          logger: logger,
+        ).scan(
+          imagePath: '/tmp/photo.png',
+          source: CardSource.photo,
+          sourceRef: 'Photo',
+        );
 
     expect(
       result,
@@ -105,15 +107,16 @@ void main() {
   });
 
   test('returns an empty success when the text has no card shapes', () async {
-    final result = await buildImporter(
-      recognizer: FakeTextRecognizer([
-        const RecognizedText([RecognizedBlock('Chapter 4: Memory')]),
-      ]),
-    ).scan(
-      imagePath: '/tmp/photo.png',
-      source: CardSource.photo,
-      sourceRef: 'Photo',
-    );
+    final result =
+        await buildImporter(
+          recognizer: FakeTextRecognizer([
+            const RecognizedText([RecognizedBlock('Chapter 4: Memory')]),
+          ]),
+        ).scan(
+          imagePath: '/tmp/photo.png',
+          source: CardSource.photo,
+          sourceRef: 'Photo',
+        );
 
     expect(
       result,
@@ -127,11 +130,13 @@ void main() {
     ]);
     final container = makeContainer(recognizer: fake);
 
-    final result = await container.read(ocrImporterProvider).scan(
-      imagePath: '/tmp/page.png',
-      source: CardSource.pdf,
-      sourceRef: 'Page 2',
-    );
+    final result = await container
+        .read(ocrImporterProvider)
+        .scan(
+          imagePath: '/tmp/page.png',
+          source: CardSource.pdf,
+          sourceRef: 'Page 2',
+        );
 
     final success = result as OcrScanSuccess;
     expect(success.drafts.single.id, 'id-1');

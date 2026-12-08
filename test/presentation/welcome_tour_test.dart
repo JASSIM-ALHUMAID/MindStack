@@ -56,7 +56,10 @@ void main() {
     expect(find.byType(WelcomeTour), findsOneWidget);
     for (var i = 0; i < kTourSteps.length; i++) {
       final step = kTourSteps[i];
-      expect(_inTour('WELCOME · ${i + 1} OF ${kTourSteps.length}'), findsOneWidget);
+      expect(
+        _inTour('WELCOME · ${i + 1} OF ${kTourSteps.length}'),
+        findsOneWidget,
+      );
       expect(_inTour(step.title), findsOneWidget);
       expect(_inTour('Skip'), findsOneWidget, reason: 'Skip on every step');
       expect(_inTour('Back'), i == 0 ? findsNothing : findsOneWidget);

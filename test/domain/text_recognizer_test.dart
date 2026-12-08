@@ -18,9 +18,8 @@ void main() {
       "This image couldn't be opened. Try another one.",
     );
     expect(
-      const RecognitionFailure(
-        RecognitionFailureKind.engineUnavailable,
-      ).userMessage,
+      const RecognitionFailure(RecognitionFailureKind.engineUnavailable)
+          .userMessage,
       'Text recognition is not available on this device.',
     );
   });

@@ -593,13 +593,20 @@ class _DraftTileState extends ConsumerState<_DraftTile> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    PillLabel(draft.source.name),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        isolateDirection(draft.sourceRef.toUpperCase()),
-                        style: kMonoMicro,
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          PillLabel(draft.source.name),
+                          Text(
+                            isolateDirection(draft.sourceRef.toUpperCase()),
+                            style: kMonoMicro,
+                          ),
+                        ],
                       ),
                     ),
                     TextButton(

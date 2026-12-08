@@ -17,11 +17,7 @@ class RecognizedBlock {
 }
 
 /// Why text recognition did not produce any text
-enum RecognitionFailureKind {
-  noText,
-  unreadable,
-  engineUnavailable,
-}
+enum RecognitionFailureKind { noText, unreadable, engineUnavailable }
 
 /// The outcome of reading one image
 sealed class RecognitionResult {

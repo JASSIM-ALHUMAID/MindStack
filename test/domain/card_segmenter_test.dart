@@ -35,20 +35,16 @@ void main() {
     });
 
     test('several pairs in one block stay in order', () {
-      expect(
-        segment('Q: What is X?\nA: Y\nQ: What is Z?\nA: W'),
-        const [
-          CardSegment(question: 'What is X?', answer: 'Y'),
-          CardSegment(question: 'What is Z?', answer: 'W'),
-        ],
-      );
+      expect(segment('Q: What is X?\nA: Y\nQ: What is Z?\nA: W'), const [
+        CardSegment(question: 'What is X?', answer: 'Y'),
+        CardSegment(question: 'What is Z?', answer: 'W'),
+      ]);
     });
 
     test('spelled-out labels are case-insensitive', () {
-      expect(
-        segment('question: What is X?\nanswer: Y'),
-        const [CardSegment(question: 'What is X?', answer: 'Y')],
-      );
+      expect(segment('question: What is X?\nanswer: Y'), const [
+        CardSegment(question: 'What is X?', answer: 'Y'),
+      ]);
     });
 
     test('a question label with no answer is dropped', () {
@@ -60,10 +56,9 @@ void main() {
     });
 
     test('a dotted Q label is accepted', () {
-      expect(
-        segment('Q. What is X?\nA: Y'),
-        const [CardSegment(question: 'What is X?', answer: 'Y')],
-      );
+      expect(segment('Q. What is X?\nA: Y'), const [
+        CardSegment(question: 'What is X?', answer: 'Y'),
+      ]);
     });
 
     test('an Ans label is accepted in any case', () {
@@ -298,91 +293,87 @@ void main() {
     });
 
     test('a labelled shortcut answer is kept', () {
-      expect(
-        segment('Q: How do you copy?\nA: Ctrl+C'),
-        const [
-          CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
-        ],
-      );
+      expect(segment('Q: How do you copy?\nA: Ctrl+C'), const [
+        CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
+      ]);
     });
 
     test('a shortcut right under a question is its answer', () {
-      expect(
-        segment('How do you copy?\nCtrl+C'),
-        const [
-          CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
-        ],
-      );
+      expect(segment('How do you copy?\nCtrl+C'), const [
+        CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
+      ]);
     });
 
     test('a shortcut on the line after the answer label is kept', () {
-      expect(
-        segment('Q: How do you copy?\nA:\nCtrl+C'),
-        const [
-          CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
-        ],
-      );
+      expect(segment('Q: How do you copy?\nA:\nCtrl+C'), const [
+        CardSegment(question: 'How do you copy?', answer: 'Ctrl+C'),
+      ]);
     });
 
     test('an app name right under a question is its answer', () {
-      expect(
-        segment('Which app do we chat in?\nSlack'),
-        const [
-          CardSegment(question: 'Which app do we chat in?', answer: 'Slack'),
-        ],
-      );
+      expect(segment('Which app do we chat in?\nSlack'), const [
+        CardSegment(question: 'Which app do we chat in?', answer: 'Slack'),
+      ]);
     });
 
     test('a labelled app name answer is kept', () {
-      expect(
-        segment('Q: Which app?\nA: Slack'),
-        const [
-          CardSegment(question: 'Which app?', answer: 'Slack'),
-        ],
-      );
+      expect(segment('Q: Which app?\nA: Slack'), const [
+        CardSegment(question: 'Which app?', answer: 'Slack'),
+      ]);
     });
 
     test('a sentence that mentions find tools is kept', () {
-      expect(
-        segment('Q: What is a toolbox?\nA: A place to find tools'),
-        const [
-          CardSegment(question: 'What is a toolbox?', answer: 'A place to find tools'),
-        ],
-      );
+      expect(segment('Q: What is a toolbox?\nA: A place to find tools'), const [
+        CardSegment(
+          question: 'What is a toolbox?',
+          answer: 'A place to find tools',
+        ),
+      ]);
     });
 
     test('a question that mentions find tools is kept', () {
-      expect(
-        segment('Q: How do you find tools in Linux?\nA: which'),
-        const [
-          CardSegment(question: 'How do you find tools in Linux?', answer: 'which'),
-        ],
-      );
+      expect(segment('Q: How do you find tools in Linux?\nA: which'), const [
+        CardSegment(
+          question: 'How do you find tools in Linux?',
+          answer: 'which',
+        ),
+      ]);
     });
 
     test('a labelled answer replaces chrome under its question', () {
-      expect(
-        segment('Which tool do we use?\nSlack\nA: Git'),
-        const [
-          CardSegment(question: 'Which tool do we use?', answer: 'Git'),
-        ],
-      );
+      expect(segment('Which tool do we use?\nSlack\nA: Git'), const [
+        CardSegment(question: 'Which tool do we use?', answer: 'Git'),
+      ]);
     });
 
     test('chrome around choices leaves them intact', () {
       expect(
-        segment('Which is a markup language?\nSlack\nA. HTML\nCtrl+K\nB. Python\nZoom\nAnswer: A'),
+        segment(
+          'Which is a markup language?\nSlack\nA. HTML\nCtrl+K\nB. Python\nZoom\nAnswer: A',
+        ),
         const [
-          CardSegment(question: 'Which is a markup language?', answer: 'HTML', choices: ['HTML', 'Python'], correctIndex: 0),
+          CardSegment(
+            question: 'Which is a markup language?',
+            answer: 'HTML',
+            choices: ['HTML', 'Python'],
+            correctIndex: 0,
+          ),
         ],
       );
     });
 
     test('app names can be choices', () {
       expect(
-        segment('Which is an email app?\nA. Slack\nB. Outlook\nC. Zoom\nAnswer: B'),
+        segment(
+          'Which is an email app?\nA. Slack\nB. Outlook\nC. Zoom\nAnswer: B',
+        ),
         const [
-          CardSegment(question: 'Which is an email app?', answer: 'Outlook', choices: ['Slack', 'Outlook', 'Zoom'], correctIndex: 1),
+          CardSegment(
+            question: 'Which is an email app?',
+            answer: 'Outlook',
+            choices: ['Slack', 'Outlook', 'Zoom'],
+            correctIndex: 1,
+          ),
         ],
       );
     });
@@ -417,8 +408,7 @@ void main() {
         const [
           CardSegment(
             question: 'What does grep do?',
-            answer:
-                'Find tools match text in files\nType a command to run it',
+            answer: 'Find tools match text in files\nType a command to run it',
           ),
         ],
       );
@@ -432,11 +422,9 @@ void main() {
         'Search commands ⌘K',
         'Type a command or search…',
       ]) {
-        expect(
-          segment('What is a stack?\nA list\n$box'),
-          const [CardSegment(question: 'What is a stack?', answer: 'A list')],
-          reason: box,
-        );
+        expect(segment('What is a stack?\nA list\n$box'), const [
+          CardSegment(question: 'What is a stack?', answer: 'A list'),
+        ], reason: box);
       }
     });
 
@@ -484,12 +472,9 @@ void main() {
     });
 
     test('numbered steps are stripped from the answer', () {
-      expect(
-        segment('What are the steps?\n1. First\n2. Second'),
-        const [
-          CardSegment(question: 'What are the steps?', answer: 'First\nSecond'),
-        ],
-      );
+      expect(segment('What are the steps?\n1. First\n2. Second'), const [
+        CardSegment(question: 'What are the steps?', answer: 'First\nSecond'),
+      ]);
     });
 
     test('an unanswered question line is dropped', () {
@@ -501,13 +486,10 @@ void main() {
     });
 
     test('two question lines make two cards', () {
-      expect(
-        segment('What is X?\nY\nWhat is Z?\nW'),
-        const [
-          CardSegment(question: 'What is X?', answer: 'Y'),
-          CardSegment(question: 'What is Z?', answer: 'W'),
-        ],
-      );
+      expect(segment('What is X?\nY\nWhat is Z?\nW'), const [
+        CardSegment(question: 'What is X?', answer: 'Y'),
+        CardSegment(question: 'What is Z?', answer: 'W'),
+      ]);
     });
 
     test('a question mark inside a labelled answer stays in the answer', () {
@@ -543,15 +525,12 @@ void main() {
           ),
         ],
       );
-      expect(
-        segment('What is a permalink?\nSee https://example.com?'),
-        const [
-          CardSegment(
-            question: 'What is a permalink?',
-            answer: 'See https://example.com?',
-          ),
-        ],
-      );
+      expect(segment('What is a permalink?\nSee https://example.com?'), const [
+        CardSegment(
+          question: 'What is a permalink?',
+          answer: 'See https://example.com?',
+        ),
+      ]);
     });
   });
 
@@ -577,7 +556,10 @@ void main() {
     });
 
     test('noise without a prompt yields no cards', () {
-      expect(segment('12\nPage 3 of 20\n3 / 20\n•••\nChapter 4: Memory'), isEmpty);
+      expect(
+        segment('12\nPage 3 of 20\n3 / 20\n•••\nChapter 4: Memory'),
+        isEmpty,
+      );
     });
 
     test('page furniture never becomes an answer', () {
@@ -607,17 +589,15 @@ void main() {
     });
 
     test('tabs, CRLF and repeated spaces are normalised', () {
-      expect(
-        segment('Q:   What   is\tX?\r\nA:\tY'),
-        const [CardSegment(question: 'What is X?', answer: 'Y')],
-      );
+      expect(segment('Q:   What   is\tX?\r\nA:\tY'), const [
+        CardSegment(question: 'What is X?', answer: 'Y'),
+      ]);
     });
 
     test('duplicate pairs are kept once', () {
-      expect(
-        segment('Q: X?\nA: Y\nQ: X?\nA: Y'),
-        const [CardSegment(question: 'X?', answer: 'Y')],
-      );
+      expect(segment('Q: X?\nA: Y\nQ: X?\nA: Y'), const [
+        CardSegment(question: 'X?', answer: 'Y'),
+      ]);
     });
   });
 
