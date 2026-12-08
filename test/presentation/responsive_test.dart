@@ -4,6 +4,7 @@
 // so lazily built rows are laid out too.
 //
 // The sizes and the per-screen checklist are in docs/phase4/accessibility.md.
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -78,6 +79,10 @@ Future<void> openTab(WidgetTester tester, String label) async {
 }
 
 /// Opens the Deck Editor of the sample deck "Flutter Widgets" from Library.
+///
+/// It is pushed through the router, as tapping the deck row does: these
+/// tests check layout, and Library's own navigation is covered by
+/// shared_state_flow_test.
 Future<void> openSampleDeck(WidgetTester tester, GoRouter router) async {
   await openTab(tester, 'LIBRARY');
   expect(
@@ -85,14 +90,10 @@ Future<void> openSampleDeck(WidgetTester tester, GoRouter router) async {
     findsNothing,
     reason: 'Library failed to load',
   );
-  // Only the visible tab: Stats, kept offstage, labels its chart by deck.
-  final deck = find.text('Flutter Widgets');
-  expect(deck, findsOneWidget, reason: 'the sample deck is not in Library');
-  await tester.ensureVisible(deck);
-  await tester.pumpAndSettle();
-  await tester.tap(deck);
+  unawaited(router.push('/deck/d1'));
   await _settle(tester);
   expect(router.state.uri.toString(), '/deck/d1');
+  expect(find.text('Flutter Widgets'), findsWidgets);
 }
 
 /// The vertical list of the screen on top.
