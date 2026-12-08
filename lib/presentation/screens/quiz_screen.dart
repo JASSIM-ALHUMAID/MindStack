@@ -288,18 +288,25 @@ class QuizScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'MULTIPLE CHOICE',
-                      style: kMonoLabel,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  const Text(
+                    'MULTIPLE CHOICE',
+                    style: kMonoLabel,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  PillLabel('${q.points} pts', filled: true),
-                  const SizedBox(width: 6),
-                  PillLabel('Difficulty: ${q.difficulty.name}'),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      PillLabel('${q.points} pts', filled: true),
+                      PillLabel('Difficulty: ${q.difficulty.name}'),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

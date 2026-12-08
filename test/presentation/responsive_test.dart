@@ -11,7 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mindstack/application/core_providers.dart';
 import 'package:mindstack/application/tab.dart';
+import 'package:mindstack/data/seed.dart';
 import 'package:mindstack/presentation/screens/app_shell.dart';
 import 'package:mindstack/presentation/screens/deck_editor_screen.dart';
 
@@ -46,6 +48,13 @@ Future<GoRouter> pumpApp(WidgetTester tester, Size size, double scale) async {
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final container = _container = makeContainer();
+  // AppShell does not run the startup gate, so seed the sample library here.
+  await tester.runAsync(() async {
+    await seedIfNeeded(
+      container.read(databaseProvider),
+      container.read(seedDataProvider),
+    );
+  });
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const AppShell()),

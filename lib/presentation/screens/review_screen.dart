@@ -209,18 +209,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     );
   }
 
-  Widget _reviewCardView(
-    Flashcard card,
-    ReviewState review,
-    bool ttsEnabled,
-  ) {
+  Widget _reviewCardView(Flashcard card, ReviewState review, bool ttsEnabled) {
     final showAnswer =
         _revealedId == card.id && _revealedSessionId == review.sessionId;
-    _speakIfEnabled(
-      card: card,
-      showAnswer: showAnswer,
-      enabled: ttsEnabled,
-    );
+    _speakIfEnabled(card: card, showAnswer: showAnswer, enabled: ttsEnabled);
     return _CardView(
       card: card,
       number: review.index + 1,
@@ -281,15 +273,22 @@ class _CardView extends ConsumerWidget {
         Center(child: PillLabel('Card $number of $total')),
         const SizedBox(height: 12),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Text(
                 'DECK: ${isolateDirection(deckTitle.toUpperCase())}',
                 style: kMonoMicro,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
-            Text('INTERVAL: $interval', style: kMonoMicro),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'INTERVAL: $interval',
+                style: kMonoMicro,
+                textAlign: TextAlign.right,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),

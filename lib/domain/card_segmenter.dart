@@ -247,7 +247,8 @@ final class CardSegmenter {
       }
 
       if (collectingAnswer && isQuestion) {
-        final startsQuestion = startsBlock ||
+        final startsQuestion =
+            startsBlock ||
             (!answerFromLabel && _questionStart.hasMatch(line.text));
         if (startsQuestion) {
           flush();
@@ -273,8 +274,7 @@ final class CardSegmenter {
     }
 
     final last = question;
-    final unanswered =
-        answer.isEmpty || (guessedAnswer && answer.length == 1);
+    final unanswered = answer.isEmpty || (guessedAnswer && answer.length == 1);
     final open = last != null && last.trim().isNotEmpty && unanswered;
     flush();
     return (segments: segments, open: open);
@@ -284,8 +284,8 @@ final class CardSegmenter {
   bool _inOptionRun(List<_Line> lines, int index) {
     if (!_option.hasMatch(lines[index].text)) return false;
     final before = index > 0 && _option.hasMatch(lines[index - 1].text);
-    final after = index + 1 < lines.length &&
-        _option.hasMatch(lines[index + 1].text);
+    final after =
+        index + 1 < lines.length && _option.hasMatch(lines[index + 1].text);
     return before || after;
   }
 
