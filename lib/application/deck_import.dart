@@ -25,10 +25,14 @@ final class ImportReading extends DeckImportState {
 }
 
 final class ImportFailed extends DeckImportState {
-  const ImportFailed(this.message);
+  const ImportFailed(this.message, {this.canRetry = true});
 
   /// Safe to show to the user.
   final String message;
+
+  /// False when the same file would fail again, such as a file that is not
+  /// a deck.
+  final bool canRetry;
 }
 
 final deckImportProvider =
@@ -52,6 +56,8 @@ final class DeckImportNotifier extends Notifier<DeckImportState> {
       file = await ref.read(deckFilePickerProvider).pick();
     } catch (e, s) {
       ref.read(loggerProvider).error('File picker failed', e, s);
+      // Retry then opens the picker again instead of an older file.
+      _lastFile = null;
       state = const ImportFailed("Couldn't open the file picker.");
       return null;
     }
@@ -60,10 +66,12 @@ final class DeckImportNotifier extends Notifier<DeckImportState> {
     return _import(file);
   }
 
-  /// Imports the last picked file again.
+  /// Imports the last picked file again, or opens the picker when no file
+  /// was picked (for example because the picker itself failed).
   Future<MindstackFile?> retry() async {
+    if (state is ImportReading) return null;
     final file = _lastFile;
-    if (file == null || state is ImportReading) return null;
+    if (file == null) return pickAndImport();
     return _import(file);
   }
 
@@ -82,9 +90,17 @@ final class DeckImportNotifier extends Notifier<DeckImportState> {
           .importDeck(_decode(await file.readAsBytes()));
       state = const ImportIdle();
       return deck;
-    } on AppFailure catch (e) {
-      ref.read(loggerProvider).info('Import refused: ${e.userMessage}');
-      state = ImportFailed(e.userMessage);
+    } on AppFailure catch (e, s) {
+      switch (e) {
+        // The file itself was refused: the same file would fail again.
+        case InvalidInput() || Conflict() || NotFound():
+          ref.read(loggerProvider).info('Import refused: ${e.userMessage}');
+          state = ImportFailed(e.userMessage, canRetry: false);
+        // Storage broke or is full: trying again later may work.
+        case StorageFull() || StorageFailure():
+          ref.read(loggerProvider).error('Import failed', e, s);
+          state = ImportFailed(e.userMessage);
+      }
     } catch (e, s) {
       ref.read(loggerProvider).error('Import failed', e, s);
       state = const ImportFailed("Couldn't read the file. Try again.");

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/failure_mapping.dart';
 import '../data/seed.dart';
 import '../domain/failures.dart';
 import 'core_providers.dart';
@@ -25,7 +26,12 @@ final appStartupProvider = FutureProvider<void>((ref) async {
   } on AppFailure {
     rethrow;
   } on Object catch (error, stack) {
-    Error.throwWithStackTrace(StorageFailure(error, stack), stack);
+    Error.throwWithStackTrace(
+      isOutOfSpace(error)
+          ? StorageFull(error, stack)
+          : StorageFailure(error, stack),
+      stack,
+    );
   }
 });
 

@@ -65,6 +65,32 @@ final class InvalidInput extends AppFailure {
   String toString() => 'InvalidInput(field: $field, reason: $reason)';
 }
 
+/// The device has no free space left, so a write could not finish. Retrying
+/// only helps after the user frees some space, so the message says so.
+final class StorageFull extends AppFailure {
+  /// Wraps the underlying [cause] raised at [stack].
+  const StorageFull(this.cause, this.stack);
+
+  /// The original error.
+  final Object cause;
+
+  /// Where the original error was raised.
+  final StackTrace stack;
+
+  @override
+  String get userMessage =>
+      'Your phone is out of storage. Free up some space and try again.';
+
+  @override
+  String toString() => 'StorageFull(cause: $cause)';
+}
+
+/// The message for an unexpected [error], such as during an import or a
+/// share: [fallback], unless the device ran out of storage, which the user
+/// can fix and so is named.
+String unexpectedFailureMessage(Object error, String fallback) =>
+    error is StorageFull ? error.userMessage : fallback;
+
 /// Any other storage error. The user gets a generic message; [cause] and
 /// [stack] are for the log.
 final class StorageFailure extends AppFailure {

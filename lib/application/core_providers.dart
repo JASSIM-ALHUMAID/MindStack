@@ -10,6 +10,7 @@ import '../data/local_notification_reminder_scheduler.dart';
 import '../data/pdfrx_pdf_reader.dart';
 import '../data/platform_app_settings.dart';
 import '../data/platform_deck_file_picker.dart';
+import '../data/platform_deck_sharer.dart';
 import '../data/platform_image_picker.dart';
 import '../data/platform_pdf_file_picker.dart';
 import '../data/repositories/drift_card_repository.dart';
@@ -20,6 +21,7 @@ import '../data/sample_data.dart';
 import '../data/seed.dart';
 import '../domain/app_settings.dart';
 import '../domain/deck_file_picker.dart';
+import '../domain/deck_sharer.dart';
 import '../domain/image_picker.dart';
 import '../domain/pdf_document.dart';
 import '../domain/pdf_file_picker.dart';
@@ -94,6 +96,10 @@ final pdfFilePickerProvider = Provider<PdfFilePicker>(
 );
 
 final pdfReaderProvider = Provider<PdfReader>((ref) => PdfrxPdfReader());
+
+final deckSharerProvider = Provider<DeckSharer>(
+  (ref) => const PlatformDeckSharer(),
+);
 
 /// One instance for the whole app, so taps reach a single stream
 final reminderSchedulerProvider = Provider<ReminderScheduler>(

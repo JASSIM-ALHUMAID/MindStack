@@ -74,6 +74,10 @@ flutter_riverpod is the only state-management package. The database is the singl
 
 This chain is locked by [test/application/shared_state_test.dart](test/application/shared_state_test.dart) (provider level, including a write that bypasses the commands) and [test/presentation/shared_state_flow_test.dart](test/presentation/shared_state_flow_test.dart) (through every tab). If any screen stopped following the database, these tests fail.
 
+## Failure handling
+
+Every essential flow fails with a plain message and, where it can help, a Retry; the raw error only goes to the log. Errors no flow catches are logged by a global handler, which shows "Something went wrong. Please try again." instead of crashing, and a widget that fails to build is replaced by a short message. A full disk is named so the user knows to free space. The app works fully offline: the release build has no internet permission. Each failure, what the user sees and the test that covers it are listed in the [failure matrix](docs/phase4/failure-matrix.md).
+
 ## Known issues
 
 - Stats shows an empty state when there is no review history yet.

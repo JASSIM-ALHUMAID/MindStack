@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/isolate.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,6 +203,53 @@ void main() {
     );
     final titles = (await db.select(db.decks).get()).map((d) => d.title);
     expect(titles, unorderedEquals(['Flutter', 'Dart']));
+  });
+
+  group('out of storage', () {
+    final diskFull = SqliteException(
+      extendedResultCode: 13,
+      message: 'database or disk is full',
+    );
+    final noSpace = FileSystemException(
+      'write failed',
+      '/data/deck.mindstack',
+      OSError('No space left on device', Platform.isWindows ? 112 : 28),
+    );
+
+    test('SQLITE_FULL maps to StorageFull, keeping the cause', () async {
+      await expectLater(
+        guard<void>(() async => throw diskFull),
+        throwsA(
+          isA<StorageFull>().having((f) => f.cause, 'cause', same(diskFull)),
+        ),
+      );
+    });
+
+    test('a file write with no space left is out of space', () {
+      expect(isOutOfSpace(noSpace), isTrue);
+      expect(isOutOfSpace(diskFull), isTrue);
+    });
+
+    test('other disk and SQLite errors are not out of space', () {
+      expect(
+        isOutOfSpace(
+          const FileSystemException('read failed', '/x', OSError('denied', 5)),
+        ),
+        isFalse,
+      );
+      expect(isOutOfSpace(const FileSystemException('no os error')), isFalse);
+      expect(
+        isOutOfSpace(SqliteException(extendedResultCode: 10, message: 'io')),
+        isFalse,
+      );
+      expect(isOutOfSpace(StateError('x')), isFalse);
+    });
+
+    test('the message tells the user to free up space', () {
+      final failure = StorageFull(diskFull, StackTrace.empty);
+      expect(failure.userMessage, contains('out of storage'));
+      expect(failure.userMessage, isNot(contains('database')));
+    });
   });
 
   test('guardStream passes an AppFailure through unchanged', () async {

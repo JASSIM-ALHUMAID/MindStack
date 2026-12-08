@@ -445,11 +445,14 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                   onChooseAnother: () => _importPdf((n) => n.pickAndImport()),
                 ),
               ],
-              if (importState case ImportFailed(:final message)) ...[
+              if (importState case ImportFailed(
+                :final message,
+                :final canRetry,
+              )) ...[
                 const SizedBox(height: 12),
                 _ImportError(
                   message: message,
-                  onRetry: () => _import((n) => n.retry()),
+                  onRetry: canRetry ? () => _import((n) => n.retry()) : null,
                   onChooseAnother: () => _import((n) => n.pickAndImport()),
                 ),
               ],
