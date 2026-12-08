@@ -50,7 +50,7 @@ jobs:
           if-no-files-found: warn
 
   integration-test:
-    name: Main flow on an Android emulator
+    name: Main flow and release APK on an Android emulator
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -76,7 +76,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run integration_test/main_flow_test.dart
+      - name: Main flow test, then install and start the release APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -84,4 +84,22 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: flutter test integration_test/main_flow_test.dart
+          # Each line runs on its own; any failing line fails the job.
+          # pidof fails if the app crashed after starting.
+          script: |
+            flutter test integration_test/main_flow_test.dart
+            flutter build apk --release
+            "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk
+            ! "$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/*/ | tail -1)aapt2" dump permissions build/app/outputs/flutter-apk/app-release.apk | grep -q 'android.permission.INTERNET'
+            adb install -r build/app/outputs/flutter-apk/app-release.apk
+            adb shell am start -W -n com.group03.mindstack/.MainActivity
+            sleep 10
+            adb shell pidof com.group03.mindstack
+            adb logcat -d -b crash
+
+      - name: Upload the release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

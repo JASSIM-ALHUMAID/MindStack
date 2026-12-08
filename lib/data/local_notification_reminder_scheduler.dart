@@ -129,7 +129,9 @@ final class LocalNotificationReminderScheduler implements ReminderScheduler {
     tz.setLocalLocation(await _localLocation());
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // A white status-bar icon (res/drawable/ic_stat_reminder.xml), as
+        // Android requires; res/raw/keep.xml keeps it in the release build.
+        android: AndroidInitializationSettings('@drawable/ic_stat_reminder'),
         // Permission is asked when the user turns reminders on, not at start.
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,

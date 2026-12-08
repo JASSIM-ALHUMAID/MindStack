@@ -1,0 +1,7 @@
+# Copy to android/key.properties (which git ignores) and fill in. Never commit
+# the real file or the keystore. See docs/phase4/release.md.
+storePassword=<keystore password>
+keyPassword=<key password>
+keyAlias=mindstack
+# Absolute path, or relative to android/app/
+storeFile=<path to mindstack-release.jks>
