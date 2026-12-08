@@ -63,10 +63,28 @@ Future<void> openTab(WidgetTester tester, String label) async {
   await settle(tester);
 }
 
-/// Taps [finder] after scrolling it into view.
-Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+/// Scrolls the screen on top until [finder] is on screen. Lists build only
+/// what is near the screen, so a widget further down may not exist yet.
+Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      300,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .hitTestable()
+          .first,
+    );
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
+}
+
+/// Taps [finder] after scrolling it into view.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await bringIntoView(tester, finder);
   await tester.tap(finder);
   await settle(tester);
 }
@@ -108,6 +126,7 @@ void main() {
     await tapVisible(tester, find.text('Import a shared deck (.mindstack)'));
     expect(picker.picks, 1);
     expect(find.text('What is DNA?'), findsOneWidget);
+    await bringIntoView(tester, find.text('Save selected (1) to a deck'));
     expect(find.text('Save selected (1) to a deck'), findsOneWidget);
 
     // 2. Edit the draft's question.
@@ -128,6 +147,7 @@ void main() {
     expect(find.text('No drafts yet. Import something above.'), findsOneWidget);
 
     await openTab(tester, 'LIBRARY');
+    await bringIntoView(tester, find.text('1 CARD'));
     expect(find.text('1 CARD'), findsOneWidget);
 
     // 4. Study: the new card is due in Review; reveal the answer.
@@ -138,10 +158,14 @@ void main() {
 
     // 5. Rate it Good; the session is then complete.
     await tapVisible(tester, find.text('Good'));
-    expect(find.textContaining('COMPLETE'), findsOneWidget);
+    expect(
+      find.textContaining('COMPLETE', skipOffstage: false),
+      findsOneWidget,
+    );
 
     // 6. Stats counts today's review as a one-day streak.
     await openTab(tester, 'STATS');
+    await bringIntoView(tester, find.text('BEST: 1 DAY'));
     expect(find.text('BEST: 1 DAY'), findsOneWidget);
   });
 }
