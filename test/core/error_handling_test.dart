@@ -44,6 +44,7 @@ void main() {
       StackTrace.current,
     );
     await tester.pump();
+    await tester.pump();
 
     expect(handled, isTrue);
     expect(find.text(kUnexpectedErrorMessage), findsOneWidget);
@@ -55,6 +56,7 @@ void main() {
     final h = await _pumpHandler(tester);
 
     h.handler.handleFlutterError(_details('gesture'));
+    await tester.pump();
     await tester.pump();
 
     expect(h.presented, hasLength(1));
@@ -71,6 +73,7 @@ void main() {
       ..handleFlutterError(_details('rendering library'))
       ..handleFlutterError(_details('services library', silent: true));
     await tester.pump();
+    await tester.pump();
 
     expect(h.presented, hasLength(3));
     expect(find.text(kUnexpectedErrorMessage), findsNothing);
@@ -82,6 +85,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       h.handler.handlePlatformError(StateError('$i'), StackTrace.current);
     }
+    await tester.pump();
     await tester.pump();
 
     expect(find.text(kUnexpectedErrorMessage), findsOneWidget);
@@ -105,6 +109,7 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
     await tester.pump();
 
     expect(tester.takeException(), isNull);

@@ -146,7 +146,9 @@ void main() {
       await tester.pumpAndSettle();
 
       Rect button(String label) => tester.getRect(
-        find.ancestor(of: find.text(label), matching: find.byType(Material)),
+        find
+            .ancestor(of: find.text(label), matching: find.byType(InkWell))
+            .first,
       );
       expect(button('Again').height, greaterThanOrEqualTo(48));
       expect(button('Again').height, button('Hard').height);
@@ -177,7 +179,8 @@ void main() {
       node.getSemanticsData().customSemanticsActionIds,
       contains(CustomSemanticsAction.getIdentifier(delete)),
     );
-    tester.binding.rootPipelineOwner.semanticsOwner!.performAction(
+    // The view's own semantics owner, as TalkBack would reach it.
+    node.owner!.performAction(
       node.id,
       SemanticsAction.customAction,
       CustomSemanticsAction.getIdentifier(delete),

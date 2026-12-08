@@ -21,7 +21,7 @@ Each size is checked in portrait and landscape, at text scale 1.0 and 2.0: 12 co
 | Quiz | `responsive_test` | `responsive_test` › tap targets | Options are buttons; after answering, the chosen one reads "Correct answer" or "Wrong answer" (the icons are visual only) | Letter circles grow with the text |
 | Stats | `responsive_test` | `responsive_test` › tap targets | Each day in the streak grid reads its date and whether you studied | Chart labels are cut to two lines |
 | Bottom sheets | Scroll when taller than the screen | Material buttons | Form fields have labels | Before this change, a tall sheet at large text overflowed instead of scrolling |
-| Bottom navigation | `responsive_test` | M3 NavigationBar | Labels on every tab | Labels stop growing at 1.5× because the bar has a fixed height; everything else follows the full text size |
+| Bottom navigation | `responsive_test` | M3 NavigationBar | Labels on every tab | Material's NavigationBar caps its labels at 1.3× so they fit its fixed height; everything else follows the full text size |
 
 At text scale 1.5 and above, the actions in a screen header (for example **+ Course**) go under the title, so the title keeps the full width.
 

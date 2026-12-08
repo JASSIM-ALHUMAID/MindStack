@@ -7,8 +7,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mindstack/application/tab.dart';
 import 'package:mindstack/presentation/screens/app_shell.dart';
 import 'package:mindstack/presentation/screens/deck_editor_screen.dart';
 
@@ -42,7 +44,7 @@ Future<GoRouter> pumpApp(WidgetTester tester, Size size, double scale) async {
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  final container = makeContainer();
+  final container = _container = makeContainer();
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const AppShell()),
@@ -59,10 +61,37 @@ Future<GoRouter> pumpApp(WidgetTester tester, Size size, double scale) async {
   return router;
 }
 
+/// The container of the app pumped by [pumpApp].
+late ProviderContainer _container;
+
+const _tabs = ['INBOX', 'LIBRARY', 'REVIEW', 'QUIZ', 'STATS'];
+
 /// Opens the bottom navigation tab with [label].
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(find.text(label).last);
   await _settle(tester);
+  expect(
+    _container.read(tabIndexProvider),
+    _tabs.indexOf(label),
+    reason: 'tapping $label did not open that tab',
+  );
+}
+
+/// Opens the Deck Editor of the sample deck "Flutter Widgets" from Library.
+Future<void> openSampleDeck(WidgetTester tester, GoRouter router) async {
+  await openTab(tester, 'LIBRARY');
+  expect(
+    find.text("Couldn't load this. Please try again."),
+    findsNothing,
+    reason: 'Library failed to load',
+  );
+  final deck = find.text('Flutter Widgets', skipOffstage: false);
+  expect(deck, findsOneWidget, reason: 'the sample deck is not in Library');
+  await tester.ensureVisible(deck);
+  await tester.pumpAndSettle();
+  await tester.tap(deck);
+  await _settle(tester);
+  expect(router.state.uri.toString(), '/deck/d1');
 }
 
 /// The vertical list of the screen on top.
@@ -99,11 +128,7 @@ Future<void> visitEveryScreen(WidgetTester tester, GoRouter router) async {
   await openTab(tester, 'LIBRARY');
   await scrollThrough(tester);
 
-  final deck = find.text('Flutter Widgets');
-  await tester.ensureVisible(deck);
-  await tester.tap(deck);
-  await _settle(tester);
-  expect(router.state.uri.toString(), '/deck/d1');
+  await openSampleDeck(tester, router);
   await scrollThrough(tester);
   await tester.tap(find.byTooltip('Back to Library'));
   await _settle(tester);
@@ -149,16 +174,17 @@ void main() {
     expect(action.top, greaterThanOrEqualTo(title.bottom));
   });
 
-  testWidgets('the bottom navigation labels stop growing at 1.5x text', (
+  testWidgets('the bottom navigation labels stop growing by 1.5x text', (
     tester,
   ) async {
     await pumpApp(tester, kTargetSizes['large phone']!, 2.0);
 
+    // Material's NavigationBar caps its labels (at 1.3x in Flutter 3.47), so
+    // they fit its fixed height; the rest of the app follows the full 2x.
     final label = tester.element(find.text('INBOX').last);
-    expect(
-      MediaQuery.textScalerOf(label).scale(10),
-      10 * kNavLabelMaxTextScale,
-    );
+    expect(MediaQuery.textScalerOf(label).scale(10), lessThanOrEqualTo(15));
+    final title = tester.element(find.text('Library'));
+    expect(MediaQuery.textScalerOf(title).scale(10), 20);
   });
 
   group('tap targets on every main screen', () {
@@ -186,7 +212,7 @@ void main() {
           );
         }
 
-        for (final tab in ['INBOX', 'LIBRARY', 'REVIEW', 'QUIZ', 'STATS']) {
+        for (final tab in _tabs) {
           await openTab(tester, tab);
           await check(tab);
         }
@@ -198,10 +224,7 @@ void main() {
           await _settle(tester);
           await check('Review ratings');
         }
-        await openTab(tester, 'LIBRARY');
-        await tester.tap(find.text('Flutter Widgets'));
-        await _settle(tester);
-        expect(router.state.uri.toString(), '/deck/d1');
+        await openSampleDeck(tester, router);
         await check('Deck Editor');
 
         semantics.dispose();
