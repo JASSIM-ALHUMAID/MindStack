@@ -24,24 +24,36 @@ class SheetScaffold extends StatelessWidget {
         backgroundColor: Colors.transparent,
         // The scaffold shrinks for the keyboard and removes the inset from the
         // content's MediaQuery, so the content needs no inset padding itself.
-        body: Column(
+        body: Stack(
           children: [
-            Expanded(
+            Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => Navigator.maybePop(context),
               ),
             ),
-            Material(
-              color: AppColors.card,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                width: double.infinity,
-                child: SingleChildScrollView(child: child),
-              ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                // Flexible caps the panel at the screen height, so content
+                // taller than the screen (large text, small phone) scrolls
+                // instead of overflowing.
+                Flexible(
+                  child: Material(
+                    color: AppColors.card,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: SingleChildScrollView(child: child),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

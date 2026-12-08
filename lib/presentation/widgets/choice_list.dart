@@ -46,9 +46,14 @@ class ChoiceList extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 24,
-          child: Text('${choiceLetter(index)}.', style: style),
+        // A minimum width, not a fixed one, so large text does not wrap the
+        // letter onto two lines.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 24),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Text('${choiceLetter(index)}.', style: style),
+          ),
         ),
         Expanded(child: ContentText(choices[index], style: style)),
         if (correct)

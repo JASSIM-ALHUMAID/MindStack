@@ -14,6 +14,9 @@ import 'quiz_screen.dart';
 import 'review_screen.dart';
 import 'stats_screen.dart';
 
+/// Largest text scale for the bottom navigation labels.
+const double kNavLabelMaxTextScale = 1.5;
+
 /// Hosts the five main tabs behind a Material 3 NavigationBar.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
@@ -42,44 +45,49 @@ class AppShell extends ConsumerWidget {
             child: IndexedStack(index: index, children: _pages),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) {
-            // Only a manual entry into Review starts the general due queue.
-            // Study/Drill start their own session before switching tabs, so
-            // those programmatic switches must not replace their selection.
-            if (i == 2 && index != 2) {
-              unawaited(ref.read(reviewProvider.notifier).start());
-            }
-            // A quiz in progress is kept; otherwise it is rebuilt so cards
-            // added or deleted since it was built are used.
-            if (i == 3 && index != 3) {
-              ref.read(quizProvider.notifier).refreshIfIdle();
-            }
-            ref.read(tabIndexProvider.notifier).set(i);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(LucideIcons.inbox),
-              label: 'INBOX',
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.book),
-              label: 'LIBRARY',
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.bookOpen),
-              label: 'REVIEW',
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.circleQuestionMark),
-              label: 'QUIZ',
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.chartNoAxesColumn),
-              label: 'STATS',
-            ),
-          ],
+        // The bar has a fixed height, so its short labels stop growing at
+        // 1.5x; all other text follows the user's full text size.
+        bottomNavigationBar: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: kNavLabelMaxTextScale,
+          child: NavigationBar(
+            selectedIndex: index,
+            onDestinationSelected: (i) {
+              // Only a manual entry into Review starts the general due queue.
+              // Study/Drill start their own session before switching tabs, so
+              // those programmatic switches must not replace their selection.
+              if (i == 2 && index != 2) {
+                unawaited(ref.read(reviewProvider.notifier).start());
+              }
+              // A quiz in progress is kept; otherwise it is rebuilt so cards
+              // added or deleted since it was built are used.
+              if (i == 3 && index != 3) {
+                ref.read(quizProvider.notifier).refreshIfIdle();
+              }
+              ref.read(tabIndexProvider.notifier).set(i);
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(LucideIcons.inbox),
+                label: 'INBOX',
+              ),
+              NavigationDestination(
+                icon: Icon(LucideIcons.book),
+                label: 'LIBRARY',
+              ),
+              NavigationDestination(
+                icon: Icon(LucideIcons.bookOpen),
+                label: 'REVIEW',
+              ),
+              NavigationDestination(
+                icon: Icon(LucideIcons.circleQuestionMark),
+                label: 'QUIZ',
+              ),
+              NavigationDestination(
+                icon: Icon(LucideIcons.chartNoAxesColumn),
+                label: 'STATS',
+              ),
+            ],
+          ),
         ),
       ),
     );

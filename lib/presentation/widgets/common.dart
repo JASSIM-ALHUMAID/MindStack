@@ -44,40 +44,51 @@ class ScreenHeader extends StatelessWidget {
     this.trailing,
   });
 
+  /// From this text scale the [trailing] actions go under the title, so the
+  /// title keeps the full width instead of wrapping a letter per line.
+  static const double stackAtTextScale = 1.5;
+
   @override
   Widget build(BuildContext context) {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(eyebrow, style: kMonoLabel),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(child: Text(title, style: kSerifTitle)),
+          ],
+        ),
+      ],
+    );
+    final stacked =
+        trailing != null &&
+        MediaQuery.textScalerOf(context).scale(1) >= stackAtTextScale;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(eyebrow, style: kMonoLabel),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text(title, style: kSerifTitle)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
+        if (stacked) ...[
+          heading,
+          const SizedBox(height: 8),
+          trailing!,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: heading),
+              ?trailing,
+            ],
+          ),
         const SizedBox(height: 12),
         const Divider(height: 1),
       ],
@@ -144,9 +155,14 @@ class MasteryBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        SizedBox(
-          width: 36,
-          child: Text('${(value * 100).round()}%', textAlign: TextAlign.right),
+        // A minimum width keeps the bars aligned; large text may widen it.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 36),
+          child: Text(
+            '${(value * 100).round()}%',
+            textAlign: TextAlign.right,
+            softWrap: false,
+          ),
         ),
       ],
     );

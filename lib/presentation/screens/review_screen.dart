@@ -293,70 +293,75 @@ class _CardView extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
-        InkWell(
-          onTap: onFlip,
-          borderRadius: BorderRadius.circular(16),
-          child: SoftCard(
-            color: showAnswer ? AppColors.tint : AppColors.card,
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 220),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(showAnswer ? 'ANSWER' : 'QUESTION', style: kMonoLabel),
-                  const SizedBox(height: 12),
-                  ContentText(
-                    card.question,
-                    style: kSerifTitle.copyWith(fontSize: 24),
-                  ),
-                  if (card.isMultipleChoice) ...[
+        Semantics(
+          // The card reads its text; the hint says what tapping it does.
+          button: true,
+          hint: showAnswer ? 'Hides the answer' : 'Shows the answer',
+          child: InkWell(
+            onTap: onFlip,
+            borderRadius: BorderRadius.circular(16),
+            child: SoftCard(
+              color: showAnswer ? AppColors.tint : AppColors.card,
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 220),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(showAnswer ? 'ANSWER' : 'QUESTION', style: kMonoLabel),
                     const SizedBox(height: 12),
-                    ChoiceList(
-                      choices: card.choices,
-                      correctIndex: card.correctIndex,
-                      markCorrect: showAnswer,
-                      style: const TextStyle(fontSize: 16, height: 1.5),
+                    ContentText(
+                      card.question,
+                      style: kSerifTitle.copyWith(fontSize: 24),
                     ),
-                  ],
-                  if (showAnswer) ...[
-                    if (!card.isMultipleChoice) ...[
+                    if (card.isMultipleChoice) ...[
                       const SizedBox(height: 12),
-                      ContentText(
-                        card.answer,
+                      ChoiceList(
+                        choices: card.choices,
+                        correctIndex: card.correctIndex,
+                        markCorrect: showAnswer,
                         style: const TextStyle(fontSize: 16, height: 1.5),
                       ),
                     ],
-                    if (card.sourceRef != null) ...[
-                      const SizedBox(height: 16),
-                      const Divider(height: 1),
-                      const SizedBox(height: 8),
-                      Text(
-                        'REF: ${card.sourceRef!.toUpperCase()}',
-                        style: kMonoMicro,
-                      ),
-                    ],
-                  ],
-                  const SizedBox(height: 24),
-                  Center(
-                    child: Column(
-                      children: [
-                        const Icon(
-                          LucideIcons.refreshCw,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          showAnswer
-                              ? 'TAP CARD TO HIDE ANSWER'
-                              : 'TAP TO REVEAL ANSWER',
-                          style: kMonoLabel,
+                    if (showAnswer) ...[
+                      if (!card.isMultipleChoice) ...[
+                        const SizedBox(height: 12),
+                        ContentText(
+                          card.answer,
+                          style: const TextStyle(fontSize: 16, height: 1.5),
                         ),
                       ],
+                      if (card.sourceRef != null) ...[
+                        const SizedBox(height: 16),
+                        const Divider(height: 1),
+                        const SizedBox(height: 8),
+                        Text(
+                          'REF: ${card.sourceRef!.toUpperCase()}',
+                          style: kMonoMicro,
+                        ),
+                      ],
+                    ],
+                    const SizedBox(height: 24),
+                    Center(
+                      child: Column(
+                        children: [
+                          const Icon(
+                            LucideIcons.refreshCw,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            showAnswer
+                                ? 'TAP CARD TO HIDE ANSWER'
+                                : 'TAP TO REVEAL ANSWER',
+                            style: kMonoLabel,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -365,22 +370,31 @@ class _CardView extends ConsumerWidget {
         if (showAnswer) ...[
           const Text('RATE RECALL ACCURACY', style: kMonoLabel),
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 2.6,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            children: [
-              for (final r in Rating.values)
-                _RatingButton(
-                  rating: r,
-                  card: card,
-                  onTap: saving ? null : () => onRate(r),
-                ),
-            ],
-          ),
+          // Two rows of two. Not a grid with a fixed aspect ratio: each row
+          // grows with large text, and both buttons in a row keep one height.
+          for (final (i, pair) in [
+            (0, [Rating.again, Rating.hard]),
+            (1, [Rating.good, Rating.easy]),
+          ]) ...[
+            if (i > 0) const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (j, r) in pair.indexed) ...[
+                    if (j > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: _RatingButton(
+                        rating: r,
+                        card: card,
+                        onTap: saving ? null : () => onRate(r),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ] else
           const Center(
             child: Text('TAP CARD TO REVEAL RECALL OPTIONS', style: kMonoLabel),
@@ -420,30 +434,48 @@ class _RatingButton extends ConsumerWidget {
     final filled = rating == Rating.easy;
     final label = rating.name[0].toUpperCase() + rating.name.substring(1);
 
-    return Material(
-      color: filled ? color : AppColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: color),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: filled ? Colors.white : color,
-                fontSize: 14,
+    // Read as one button, for example "Good, next review in 3d".
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: '$label, next review in $next',
+      excludeSemantics: true,
+      child: Material(
+        color: filled ? color : AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: color),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: ConstrainedBox(
+            // At least 48 dp, and as tall as the Figma button at normal size.
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: filled ? Colors.white : color,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    next,
+                    textAlign: TextAlign.center,
+                    style: kMonoMicro.copyWith(
+                      color: filled ? Colors.white : color,
+                    ),
+                  ),
+                ],
               ),
             ),
-            Text(
-              next,
-              style: kMonoMicro.copyWith(color: filled ? Colors.white : color),
-            ),
-          ],
+          ),
         ),
       ),
     );

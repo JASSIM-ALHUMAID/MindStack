@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,9 +153,19 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
     final reviewable = cards.where((c) => !c.dueAt.isAfter(now)).length;
     final newCount = cards.where((c) => c.isNew).length;
 
+    final titleStyle = kSerifTitle.copyWith(fontSize: 22);
+    // The two-line title grows with the text scale; the bar grows with it so
+    // large text is not cut off. Each line stays on one line (with an
+    // ellipsis); screen readers still get the whole title.
+    final scaler = MediaQuery.textScalerOf(context);
+    final titleHeight =
+        scaler.scale(kMonoLabel.fontSize!) * kMonoLabel.height! +
+        scaler.scale(titleStyle.fontSize!) * titleStyle.height!;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.background,
+        toolbarHeight: math.max(kToolbarHeight, titleHeight + 12),
         leading: IconButton(
           tooltip: 'Back to Library',
           icon: const Icon(LucideIcons.chevronLeft),
@@ -166,8 +177,15 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
             Text(
               '${cards.length} ${cards.length == 1 ? 'CARD' : 'CARDS'}',
               style: kMonoLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            ContentText(deck.title, style: kSerifTitle.copyWith(fontSize: 22)),
+            ContentText(
+              deck.title,
+              style: titleStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
         actions: [

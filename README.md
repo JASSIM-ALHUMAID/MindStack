@@ -78,6 +78,10 @@ This chain is locked by [test/application/shared_state_test.dart](test/applicati
 
 Every essential flow fails with a plain message and, where it can help, a Retry; the raw error only goes to the log. Errors no flow catches are logged by a global handler, which shows "Something went wrong. Please try again." instead of crashing, and a widget that fails to build is replaced by a short message. A full disk is named so the user knows to free space. The app works fully offline: the release build has no internet permission. Each failure, what the user sees and the test that covers it are listed in the [failure matrix](docs/phase4/failure-matrix.md).
 
+## Responsive layout and accessibility
+
+Every main screen lays out without overflow on a small phone (320 × 568), a large phone (412 × 915) and a tablet (800 × 1280), in portrait and landscape, at normal and double text size. Touch targets are at least 48 dp, icon-only buttons have labels, and all text passes 4.5:1 contrast. The target sizes, the per-screen checklist and the contrast fixes are in [docs/phase4/accessibility.md](docs/phase4/accessibility.md).
+
 ## Known issues
 
 - Stats shows an empty state when there is no review history yet.
