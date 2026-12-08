@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/enums.dart';
+import '../domain/failures.dart';
 import '../domain/image_picker.dart';
 import '../domain/models/draft_card.dart';
 import 'core_providers.dart';
@@ -129,7 +130,11 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
           : await picker.pickCamera();
     } on Object catch (error, stack) {
       ref.read(loggerProvider).error('Image picker failed', error, stack);
-      state = const ImageImportFailed(kImageImportFailureMessage);
+      // Not a refusal: the picker itself broke, so opening it again may work.
+      state = const ImageImportFailed(
+        kImageImportFailureMessage,
+        canRetry: true,
+      );
       return const ImageImportRefused();
     }
 
@@ -256,7 +261,7 @@ final class ImageImportNotifier extends Notifier<ImageImportState> {
     } on Object catch (error, stack) {
       ref.read(loggerProvider).error('Image import failed', error, stack);
       state = ImageImportFailed(
-        kImageImportFailureMessage,
+        unexpectedFailureMessage(error, kImageImportFailureMessage),
         canPickAgain: true,
         kind: _lastKind ?? ImageImportKind.gallery,
       );

@@ -25,7 +25,12 @@ ProviderContainer makeContainer({
   List<Override> overrides = const [],
   Map<String, Object> initialPreferences = const {},
 }) {
-  SharedPreferences.setMockInitialValues(initialPreferences);
+  // The welcome tour counts as seen unless a test says otherwise, so it
+  // does not open over the screen under test.
+  SharedPreferences.setMockInitialValues({
+    'tourSeen': true,
+    ...initialPreferences,
+  });
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWith((ref) {

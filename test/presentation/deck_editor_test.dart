@@ -177,7 +177,8 @@ void main() {
     await tester.tap(find.text('Share deck'));
     await _settleDb(tester);
 
-    expect(find.textContaining('Could not share deck:'), findsOneWidget);
+    expect(find.text(kShareFailureMessage), findsOneWidget);
+    expect(find.textContaining('MissingPlugin'), findsNothing);
     expect(logger.errors, hasLength(1));
     expect(logger.errors.single.message, 'Deck export failed');
   });

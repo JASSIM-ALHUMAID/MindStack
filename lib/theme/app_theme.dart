@@ -16,10 +16,15 @@ class AppColors {
   static const Color tint = Color(0xFFF2E4D3); // flipped card, Why box
   static const Color border = Color(0xFFE8DED0);
   static const Color ink = Color(0xFF201914); // text/primary
-  static const Color muted = Color(0xFF7A6D63); // text/faint
+  // text/faint, darkened from Figma's 0xFF7A6D63 (4.0:1 on [tint]) so
+  // labels pass 4.5:1 on every surface: 4.7:1 on [tint], 5.7:1 on [card].
+  static const Color muted = Color(0xFF6F635A);
   static const Color danger = Color(0xFFB33A3A); // state/danger
-  static const Color success = Color(0xFF4F8A4F); // state/success
-  static const Color hard = Color(0xFFB9701E); // Hard rating button
+  // state/success, darkened from Figma's 0xFF4F8A4F (white on it was 4.1:1)
+  // so it passes 4.5:1 as text, under white text and as a pill.
+  static const Color success = Color(0xFF407040);
+  // Hard rating button, darkened from Figma's 0xFFB9701E (3.8:1 as text).
+  static const Color hard = Color(0xFF905717);
 }
 
 /// Font families bundled in assets/fonts (see pubspec.yaml).

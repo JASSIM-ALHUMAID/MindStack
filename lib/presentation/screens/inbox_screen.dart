@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -445,11 +446,14 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
                   onChooseAnother: () => _importPdf((n) => n.pickAndImport()),
                 ),
               ],
-              if (importState case ImportFailed(:final message)) ...[
+              if (importState case ImportFailed(
+                :final message,
+                :final canRetry,
+              )) ...[
                 const SizedBox(height: 12),
                 _ImportError(
                   message: message,
-                  onRetry: () => _import((n) => n.retry()),
+                  onRetry: canRetry ? () => _import((n) => n.retry()) : null,
                   onChooseAnother: () => _import((n) => n.pickAndImport()),
                 ),
               ],
@@ -481,7 +485,13 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
           children: [
             const Expanded(child: Text('Draft cards', style: kSerifSection)),
             if (drafts.isNotEmpty)
-              const Text('SWIPE LEFT TO DELETE', style: kMonoMicro),
+              const Flexible(
+                child: Text(
+                  'SWIPE LEFT TO DELETE',
+                  style: kMonoMicro,
+                  textAlign: TextAlign.end,
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -505,12 +515,20 @@ class _InboxContentState extends ConsumerState<_InboxContent> {
             ),
           ),
         for (final draft in drafts) ...[
-          Dismissible(
-            key: ValueKey(draft.id),
-            direction: DismissDirection.endToStart,
-            background: const _DeleteBackground(),
-            onDismissed: (_) => unawaited(_deleteDraft(draft)),
-            child: _DraftTile(draft: draft),
+          // Screen readers cannot swipe, so deleting is also a custom action
+          // (TalkBack's actions menu), with the same Undo.
+          Semantics(
+            customSemanticsActions: {
+              const CustomSemanticsAction(label: 'Delete draft'): () =>
+                  unawaited(_deleteDraft(draft)),
+            },
+            child: Dismissible(
+              key: ValueKey(draft.id),
+              direction: DismissDirection.endToStart,
+              background: const _DeleteBackground(),
+              onDismissed: (_) => unawaited(_deleteDraft(draft)),
+              child: _DraftTile(draft: draft),
+            ),
           ),
           const SizedBox(height: 12),
         ],

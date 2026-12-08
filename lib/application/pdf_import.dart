@@ -4,6 +4,7 @@ import '../core/ids.dart';
 import '../core/logger.dart';
 import '../domain/card_segmenter.dart';
 import '../domain/enums.dart';
+import '../domain/failures.dart';
 import '../domain/models/draft_card.dart';
 import '../domain/pdf_document.dart';
 import '../domain/pdf_file_picker.dart';
@@ -265,7 +266,9 @@ final class PdfImportNotifier extends Notifier<PdfImportState> {
       file = await ref.read(pdfFilePickerProvider).pick();
     } on Object catch (error, stack) {
       ref.read(loggerProvider).error('PDF picker failed', error, stack);
-      return _fail(kPdfImportFailureMessage);
+      // Retry then opens the picker again instead of an older file
+      _lastFile = null;
+      return _fail(kPdfImportFailureMessage, canRetry: true);
     }
     if (file == null) {
       state = const PdfImportIdle();
@@ -377,7 +380,10 @@ final class PdfImportNotifier extends Notifier<PdfImportState> {
       return PdfImportSucceeded(drafts.length, failedPages: read.failedPages);
     } on Object catch (error, stack) {
       logger.error('PDF import failed', error, stack);
-      return _fail(kPdfImportFailureMessage, canRetry: true);
+      return _fail(
+        unexpectedFailureMessage(error, kPdfImportFailureMessage),
+        canRetry: true,
+      );
     } finally {
       _cancelRequested = false;
       await _close(pdf, logger);

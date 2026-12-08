@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/services.dart';
 import '../../application/startup.dart';
+import '../../domain/failures.dart';
 import '../../theme/app_theme.dart';
 
 /// Shows [child] once the database is open and seeded. Until then it shows a
@@ -85,10 +86,10 @@ class _StartupErrorState extends ConsumerState<_StartupError> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Try again. If this keeps happening, restart the app.',
-                textAlign: TextAlign.center,
-              ),
+              Text(switch (widget.error) {
+                StorageFull(:final userMessage) => userMessage,
+                _ => 'Try again. If this keeps happening, restart the app.',
+              }, textAlign: TextAlign.center),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: widget.onRetry,

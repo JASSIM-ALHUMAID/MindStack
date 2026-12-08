@@ -392,47 +392,58 @@ class _OptionTile extends StatelessWidget {
       ),
       _OptionState.idle => (AppColors.border, AppColors.card, AppColors.ink),
     };
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: state == _OptionState.correct ? Colors.white : null,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: state == _OptionState.idle ? AppColors.border : border,
+    // The check and cross icons are visual only; the state is read out here.
+    return Semantics(
+      button: true,
+      value: switch (state) {
+        _OptionState.correct => 'Correct answer',
+        _OptionState.wrong => 'Wrong answer',
+        _OptionState.idle => null,
+      },
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                padding: const EdgeInsets.all(2),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: state == _OptionState.correct ? Colors.white : null,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: state == _OptionState.idle
+                        ? AppColors.border
+                        : border,
+                  ),
+                ),
+                child: Text(
+                  letter,
+                  style: kMonoMicro.copyWith(
+                    color: state == _OptionState.correct
+                        ? AppColors.success
+                        : ink,
+                  ),
                 ),
               ),
-              child: Text(
-                letter,
-                style: kMonoMicro.copyWith(
-                  color: state == _OptionState.correct
-                      ? AppColors.success
-                      : ink,
-                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ContentText(text, style: TextStyle(color: ink)),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ContentText(text, style: TextStyle(color: ink)),
-            ),
-            if (state == _OptionState.correct)
-              const Icon(LucideIcons.check, color: Colors.white),
-            if (state == _OptionState.wrong)
-              const Icon(LucideIcons.x, color: AppColors.danger),
-          ],
+              if (state == _OptionState.correct)
+                const Icon(LucideIcons.check, color: Colors.white),
+              if (state == _OptionState.wrong)
+                const Icon(LucideIcons.x, color: AppColors.danger),
+            ],
+          ),
         ),
       ),
     );

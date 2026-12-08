@@ -18,6 +18,7 @@ import '../widgets/common.dart';
 import '../widgets/content_text.dart';
 import '../widgets/create_course_sheet.dart';
 import '../widgets/create_deck_sheet.dart';
+import '../widgets/welcome_tour.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -34,10 +35,21 @@ class LibraryScreen extends ConsumerWidget {
         ScreenHeader(
           eyebrow: 'COURSES AND DECKS',
           title: 'Library',
-          trailing: FilledButton.icon(
-            onPressed: () => unawaited(showCreateCourseSheet(context)),
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: const Text('Course'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Replays the first-launch tour.
+              IconButton(
+                tooltip: 'Welcome tour',
+                onPressed: () => unawaited(showWelcomeTour(context, ref)),
+                icon: const Icon(LucideIcons.compass, size: 20),
+              ),
+              FilledButton.icon(
+                onPressed: () => unawaited(showCreateCourseSheet(context)),
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text('Course'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -115,24 +127,34 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = course.daysToExam(now);
+    final title = ContentText(
+      course.title,
+      style: kSerifTitle.copyWith(fontSize: 20),
+    );
+    final pill = PillLabel('$days days to exam');
+    // At large text the pill alone is wider than a small phone's card, so it
+    // goes under the title instead of beside it.
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(1) >=
+        ScreenHeader.stackAtTextScale;
     return SoftCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: ContentText(
-                  course.title,
-                  style: kSerifTitle.copyWith(fontSize: 20),
-                ),
-              ),
-              const SizedBox(width: 8),
-              PillLabel('$days days to exam'),
-            ],
-          ),
+          if (stacked) ...[
+            title,
+            const SizedBox(height: 6),
+            pill,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 8),
+                pill,
+              ],
+            ),
           const SizedBox(height: 4),
           Text(
             '${decks.length} ${decks.length == 1 ? 'DECK' : 'DECKS'}',

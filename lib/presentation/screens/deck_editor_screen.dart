@@ -1,19 +1,19 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../application/cards.dart';
+import '../../application/core_providers.dart';
 import '../../application/library.dart';
 import '../../application/review.dart';
 import '../../application/services.dart';
 import '../../application/tab.dart';
 import '../../domain/choices.dart';
+import '../../domain/failures.dart';
 import '../../domain/mindstack_file.dart';
 import '../../domain/models/deck.dart';
 import '../../domain/models/flashcard.dart';
@@ -95,7 +95,10 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
     if (_sharing) return;
     // Captured before awaiting: the widget may be gone when the export fails.
     final logger = ref.read(loggerProvider);
-    final cards = ref.read(deckCardsProvider(widget.deck.id)).valueOrNull ??
+    final messenger = ScaffoldMessenger.of(context);
+    final sharer = ref.read(deckSharerProvider);
+    final cards =
+        ref.read(deckCardsProvider(widget.deck.id)).valueOrNull ??
         const <Flashcard>[];
     if (cards.isEmpty) {
       if (mounted) {
@@ -121,24 +124,20 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
             ),
         ],
       );
-      final directory = await getTemporaryDirectory();
-      final path = '${directory.path}/${_safeFileName(widget.deck.title)}'
-          '${MindstackFile.extension}';
-      await File(path).writeAsString(file.encode());
-      if (!mounted) return;
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(path, mimeType: 'application/json')],
-          text: 'MindStack deck: ${widget.deck.title}',
+      await sharer.share(file, fileName: _safeFileName(widget.deck.title));
+    } on Object catch (error, stack) {
+      logger.error('Deck export failed', error, stack);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(unexpectedFailureMessage(error, kShareFailureMessage)),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () {
+              if (mounted) unawaited(_shareDeck());
+            },
+          ),
         ),
       );
-    } on Object catch (error, stack) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share deck: $error')),
-        );
-      }
-      logger.error('Deck export failed', error, stack);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -154,9 +153,19 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
     final reviewable = cards.where((c) => !c.dueAt.isAfter(now)).length;
     final newCount = cards.where((c) => c.isNew).length;
 
+    final titleStyle = kSerifTitle.copyWith(fontSize: 22);
+    // The two-line title grows with the text scale; the bar grows with it so
+    // large text is not cut off. Each line stays on one line (with an
+    // ellipsis); screen readers still get the whole title.
+    final scaler = MediaQuery.textScalerOf(context);
+    final titleHeight =
+        scaler.scale(kMonoLabel.fontSize!) * kMonoLabel.height! +
+        scaler.scale(titleStyle.fontSize!) * titleStyle.height!;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.background,
+        toolbarHeight: math.max(kToolbarHeight, titleHeight + 12),
         leading: IconButton(
           tooltip: 'Back to Library',
           icon: const Icon(LucideIcons.chevronLeft),
@@ -168,8 +177,15 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
             Text(
               '${cards.length} ${cards.length == 1 ? 'CARD' : 'CARDS'}',
               style: kMonoLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            ContentText(deck.title, style: kSerifTitle.copyWith(fontSize: 22)),
+            ContentText(
+              deck.title,
+              style: titleStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
         actions: [
@@ -264,6 +280,10 @@ class _DeckEditorState extends ConsumerState<_DeckEditor> {
     );
   }
 }
+
+/// Shown when the deck could not be shared; the error itself is only logged.
+const String kShareFailureMessage =
+    "Couldn't share this deck. Please try again.";
 
 String _safeFileName(String title) {
   final name = title.trim().replaceAll(RegExp(r'[^a-zA-Z0-9 _-]'), '');

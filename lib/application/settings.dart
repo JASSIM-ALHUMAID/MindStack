@@ -18,21 +18,28 @@ class SettingsState {
   /// so the app never asks for notification permission unprompted.
   final bool remindersEnabled;
 
+  /// Whether the welcome tour was shown (finished or skipped). False on a
+  /// first launch, so the tour opens once.
+  final bool tourSeen;
+
   const SettingsState({
     this.ttsEnabled = false,
     this.reminderMinutes = 480,
     this.remindersEnabled = false,
+    this.tourSeen = false,
   });
 
   SettingsState copyWith({
     bool? ttsEnabled,
     int? reminderMinutes,
     bool? remindersEnabled,
+    bool? tourSeen,
   }) {
     return SettingsState(
       ttsEnabled: ttsEnabled ?? this.ttsEnabled,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+      tourSeen: tourSeen ?? this.tourSeen,
     );
   }
 }
@@ -50,14 +57,22 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final tts = preferences.get('ttsEnabled');
     final reminder = preferences.get('reminderMinutes');
     final reminders = preferences.get('remindersEnabled');
+    final tourSeen = preferences.get('tourSeen');
     state = SettingsState(
       ttsEnabled: tts is bool ? tts : false,
       reminderMinutes: reminder is int && reminder >= 0 && reminder < 1440
           ? reminder
           : 480,
       remindersEnabled: reminders is bool ? reminders : false,
+      tourSeen: tourSeen is bool ? tourSeen : false,
     );
   }
+
+  /// Saves that the welcome tour was shown, so it does not open again.
+  Future<void> setTourSeen() => _update(
+    (current) => current.copyWith(tourSeen: true),
+    (preferences, next) => preferences.setBool('tourSeen', next.tourSeen),
+  );
 
   Future<void> setTts(bool enabled) => _update(
     (current) => current.copyWith(ttsEnabled: enabled),

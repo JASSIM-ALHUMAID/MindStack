@@ -224,7 +224,8 @@ void main() {
 
       expect(find.text("This file couldn't be read"), findsOneWidget);
       expect(find.text('Card 1 has no answer.'), findsOneWidget);
-      expect(find.text('Retry import'), findsOneWidget);
+      // The same file would fail again, so only another file is offered.
+      expect(find.text('Retry import'), findsNothing);
       expect(find.text('No drafts yet. Fix the import above.'), findsOneWidget);
 
       await tester.tap(find.text('Choose another file'));

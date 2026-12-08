@@ -51,7 +51,9 @@ final class ReminderCommands {
   ///
   /// Throws [StorageFailure] if scheduling or saving fails.
   Future<ReminderOutcome> enable() async {
-    final permission = await _scheduler.requestPermission();
+    // The plugin may throw while asking; the caller then shows a plain
+    // message instead of a plugin error.
+    final permission = await _guard(_scheduler.requestPermission);
     _ref.invalidate(reminderPermissionProvider);
     if (permission == ReminderPermission.denied) {
       return ReminderOutcome.permissionDenied;
@@ -135,9 +137,9 @@ final class ReminderCommands {
 
   /// Platform calls throw plugin-specific errors; callers only see
   /// [AppFailure]s, which carry a message safe to show
-  Future<void> _guard(Future<void> Function() call) async {
+  Future<T> _guard<T>(Future<T> Function() call) async {
     try {
-      await call();
+      return await call();
     } on AppFailure {
       rethrow;
     } on Object catch (error, stack) {

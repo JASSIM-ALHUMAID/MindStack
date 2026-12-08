@@ -8,6 +8,7 @@ import '../../application/quiz.dart';
 import '../../application/review.dart';
 import '../../application/tab.dart';
 import '../widgets/reminder_tap_listener.dart';
+import '../widgets/welcome_tour.dart';
 import 'inbox_screen.dart';
 import 'library_screen.dart';
 import 'quiz_screen.dart';
@@ -38,8 +39,11 @@ class AppShell extends ConsumerWidget {
       child: Scaffold(
         // Reschedules the study reminder and opens Review when it is tapped.
         body: ReminderTapListener(
-          child: SafeArea(
-            child: IndexedStack(index: index, children: _pages),
+          // Shows the welcome tour on the first launch only.
+          child: WelcomeTourLauncher(
+            child: SafeArea(
+              child: IndexedStack(index: index, children: _pages),
+            ),
           ),
         ),
         bottomNavigationBar: NavigationBar(
