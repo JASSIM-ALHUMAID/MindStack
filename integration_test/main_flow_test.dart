@@ -117,6 +117,15 @@ void main() {
     );
     await settle(tester);
 
+    // A fresh install shows the welcome tour first; skip it. (On a device
+    // where it was already seen, the app goes straight to Library.)
+    if (find.text('Skip').evaluate().isNotEmpty) {
+      expect(find.text('WELCOME · 1 OF 5'), findsOneWidget);
+      await tester.tap(find.text('Skip'));
+      await settle(tester);
+      expect(find.text('Skip'), findsNothing);
+    }
+
     // The app opens on Library with the empty deck.
     expect(find.text('COURSES AND DECKS'), findsOneWidget);
     expect(find.text('0 CARDS'), findsOneWidget);

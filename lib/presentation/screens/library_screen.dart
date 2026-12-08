@@ -18,6 +18,7 @@ import '../widgets/common.dart';
 import '../widgets/content_text.dart';
 import '../widgets/create_course_sheet.dart';
 import '../widgets/create_deck_sheet.dart';
+import '../widgets/welcome_tour.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -34,10 +35,21 @@ class LibraryScreen extends ConsumerWidget {
         ScreenHeader(
           eyebrow: 'COURSES AND DECKS',
           title: 'Library',
-          trailing: FilledButton.icon(
-            onPressed: () => unawaited(showCreateCourseSheet(context)),
-            icon: const Icon(LucideIcons.plus, size: 18),
-            label: const Text('Course'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Replays the first-launch tour.
+              IconButton(
+                tooltip: 'Welcome tour',
+                onPressed: () => unawaited(showWelcomeTour(context, ref)),
+                icon: const Icon(LucideIcons.compass, size: 20),
+              ),
+              FilledButton.icon(
+                onPressed: () => unawaited(showCreateCourseSheet(context)),
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text('Course'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
