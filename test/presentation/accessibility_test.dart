@@ -171,6 +171,7 @@ void main() {
     }
     final tiles = find.byType(Dismissible);
     final before = tiles.evaluate().length;
+    final deleted = tester.widget<Dismissible>(tiles.first).key!;
     expect(before, greaterThan(0), reason: 'the sample data has drafts');
 
     final node = tester.getSemantics(tiles.first);
@@ -190,7 +191,8 @@ void main() {
       await tester.pump();
     }
 
-    expect(find.byType(Dismissible), findsNWidgets(before - 1));
+    // The Undo SnackBar is a Dismissible too, so check the draft itself.
+    expect(find.byKey(deleted), findsNothing);
     expect(find.text('Draft deleted'), findsOneWidget);
     semantics.dispose();
   });

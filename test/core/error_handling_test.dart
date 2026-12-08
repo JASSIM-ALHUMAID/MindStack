@@ -146,7 +146,7 @@ void main() {
   ) async {
     final previousBuilder = ErrorWidget.builder;
     ErrorWidget.builder = (_) => const ErrorFallback();
-    addTearDown(() => ErrorWidget.builder = previousBuilder);
+    // Restored in the test body: the binding checks it before tearDown.
 
     await tester.pumpWidget(
       MaterialApp(
@@ -160,6 +160,7 @@ void main() {
     expect(tester.takeException(), isStateError);
     expect(find.text(kWidgetErrorMessage), findsOneWidget);
     expect(find.textContaining('secret internals'), findsNothing);
+    ErrorWidget.builder = previousBuilder;
   });
 
   testWidgets('the fallback renders without a Directionality above it', (

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../application/services.dart';
 import '../../application/settings.dart';
+import '../../application/startup.dart';
 import '../../theme/app_theme.dart';
 
 /// One page of the welcome tour.
@@ -260,8 +261,20 @@ class _WelcomeTourLauncherState extends ConsumerState<WelcomeTourLauncher> {
   @override
   void initState() {
     super.initState();
-    // Settings are loaded before the app shell is shown (see AppGate).
-    if (ref.read(settingsProvider).tourSeen) return;
+    unawaited(_showIfFirstLaunch());
+  }
+
+  /// Decides only once startup has loaded the saved settings. In the app
+  /// AppGate already waited for it; this also holds when the shell is shown
+  /// without the gate (tests, deep links).
+  Future<void> _showIfFirstLaunch() async {
+    try {
+      await ref.read(appStartupProvider.future);
+    } on Object {
+      return; // AppGate shows the startup error; no tour over it.
+    }
+    if (!mounted || ref.read(settingsProvider).tourSeen) return;
+    // After the current frame, so the app is on screen behind the tour.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(showWelcomeTour(context, ref));
     });
